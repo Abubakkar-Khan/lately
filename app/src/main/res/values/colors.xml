@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lately Signature Palette -->
+    <color name="warm_cream">#F7F3EB</color>
+    <color name="dark_text">#292521</color>
+    <color name="muted_text">#7C756B</color>
+    <color name="card_border">#E9E3D5</color>
+    
+    <!-- Solid Pastels -->
+    <color name="pastel_yellow">#FFD35A</color>
+    <color name="pastel_pink">#F6A6B8</color>
+    <color name="pastel_green">#9FBE78</color>
+    <color name="pastel_blue">#91A9D6</color>
+    <color name="pastel_purple">#B9A6DB</color>
+    <color name="pastel_orange">#FF8A55</color>
+    <color name="pastel_mint">#A8DADC</color>
+</resources>
