@@ -7,6 +7,7 @@ import com.lately.app.data.model.DailyCheckInEntity
 import com.lately.app.data.model.GoalEntity
 import com.lately.app.data.model.LifeAreaEntity
 import com.lately.app.data.model.UserEntity
+import com.lately.app.data.seed.SampleDataGenerator
 import com.lately.app.domain.model.CategoryWeeklyData
 import com.lately.app.domain.model.DayScore
 import com.lately.app.domain.model.FlowerState
