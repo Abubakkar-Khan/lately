@@ -16,6 +16,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,6 +88,8 @@ fun CheckInFlowScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            // An empty tap handler stops touches from reaching the tab bar underneath.
+            .pointerInput(Unit) { detectTapGestures { } }
             .background(palette.bg)
             .statusBarsPadding()
             .navigationBarsPadding()

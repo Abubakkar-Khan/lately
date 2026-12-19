@@ -22,7 +22,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -119,20 +122,19 @@ fun GlyphBlob(
     inkColor: Color = FaceInk
 ) {
     val motion = rememberMotionEnabled()
-    val phase = if (alive && motion) {
-        val t = rememberInfiniteTransition(label = "blob")
-        val p by t.animateFloat(
+    // Kept as State and read only while drawing, so the blob redraws without recomposing.
+    val phase: State<Float> = if (alive && motion) {
+        rememberInfiniteTransition(label = "blob").animateFloat(
             0f, (2 * Math.PI).toFloat(),
             infiniteRepeatable(tween(5200, easing = LinearEasing), RepeatMode.Restart),
             label = "blobPhase"
         )
-        p
-    } else 0f
+    } else remember { mutableFloatStateOf(0f) }
     Box(
         modifier = modifier
             .size(size)
             .drawBehind {
-                drawPath(blobPath(this.size.width, this.size.height, seed, 0.09f, phase), color)
+                drawPath(blobPath(this.size.width, this.size.height, seed, 0.09f, phase.value), color)
             },
         contentAlignment = Alignment.Center
     ) {

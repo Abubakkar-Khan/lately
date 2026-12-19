@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.lately.app.ui.components.GlyphBlob
 import com.lately.app.ui.components.GlyphIcon
@@ -72,7 +73,7 @@ fun LatelyBottomBar(
             )
             Row(
                 Modifier
-                    .offset(x = indicatorX)
+                    .offset { IntOffset(indicatorX.roundToPx(), 0) }
                     .width(slot)
                     .fillMaxHeight()
                     .background(palette.accent, BlobShape(seed = 7, wobble = 0.07f))
