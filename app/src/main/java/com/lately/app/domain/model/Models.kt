@@ -3,6 +3,8 @@ package com.lately.app.domain.model
 import androidx.compose.ui.graphics.Color
 import com.lately.app.data.model.LifeAreaEntity
 import com.lately.app.data.model.UserEntity
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 sealed interface Session {
     data object Loading : Session
@@ -18,7 +20,7 @@ data class AreaDraft(
     val hexColor: String
 )
 
-/** One petal. [score] is 0 when unrated, otherwise 1..5. */
+/** One petal. [score] is 0 when unrated, otherwise 1..5 (averages are rounded). */
 data class PetalData(
     val area: LifeAreaEntity,
     val score: Int
@@ -32,16 +34,37 @@ data class WeekDot(
     val isToday: Boolean
 )
 
-data class DayScore(
-    val dateString: String,
-    val dayLabel: String,
-    val score: Int?, // 1..5, null when no check-in
-    val isToday: Boolean
+enum class RangeKind(val label: String) {
+    Week("Week"),
+    Month("Month"),
+    Year("Year"),
+    Custom("Custom")
+}
+
+/** Inclusive on both ends. */
+data class DateRange(val start: LocalDate, val end: LocalDate) {
+    val days: Int get() = (ChronoUnit.DAYS.between(start, end) + 1).toInt()
+}
+
+enum class BucketSize { Day, Week, Month }
+
+data class Bucket(
+    val start: LocalDate,
+    val end: LocalDate,
+    val label: String,
+    val isCurrent: Boolean
 )
 
-data class AreaWeek(
+data class BucketScore(
+    val label: String,
+    val score: Float?, // average 1..5, null when nothing was scored
+    val isCurrent: Boolean
+)
+
+data class AreaRangeDetail(
     val area: LifeAreaEntity,
-    val days: List<DayScore>,
+    val rangeLabel: String,
+    val buckets: List<BucketScore>,
     val summary: String,
     val highlight: String
 )

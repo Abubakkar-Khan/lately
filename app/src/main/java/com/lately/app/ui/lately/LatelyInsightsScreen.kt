@@ -1,5 +1,11 @@
 package com.lately.app.ui.lately
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,29 +22,50 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.lately.app.domain.model.parseHexColor
+import com.lately.app.domain.model.BucketScore
+import com.lately.app.domain.model.RangeKind
 import com.lately.app.ui.components.AreaDetailSheet
 import com.lately.app.ui.components.GlyphBlob
+import com.lately.app.ui.components.GlyphIcon
 import com.lately.app.ui.components.LatelyCard
 import com.lately.app.ui.components.LatelyFlower
-import com.lately.app.ui.components.SectionLabel
-import com.lately.app.ui.components.bouncy
 import com.lately.app.ui.components.OnResume
+import com.lately.app.ui.components.SectionLabel
+import com.lately.app.ui.components.SegmentedPills
+import com.lately.app.ui.components.bouncy
 import com.lately.app.ui.components.reveal
+import com.lately.app.ui.theme.AreaTone
+import com.lately.app.ui.theme.CardShape
 import com.lately.app.ui.theme.Lately
+import com.lately.app.ui.theme.Motion
+import com.lately.app.ui.theme.areaTone
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -46,7 +73,9 @@ import java.util.Locale
 fun LatelyInsightsScreen(viewModel: LatelyViewModel) {
     val palette = Lately.palette
     val ui by viewModel.ui.collectAsState()
-    val selectedWeek by viewModel.selectedWeek.collectAsState()
+    val detail by viewModel.selectedDetail.collectAsState()
+    val firstCheckIn by viewModel.firstCheckIn.collectAsState()
+    var pickingCustom by rememberSaveable { mutableStateOf(false) }
 
     OnResume(viewModel::refreshDate)
 
@@ -58,53 +87,72 @@ fun LatelyInsightsScreen(viewModel: LatelyViewModel) {
             .padding(horizontal = 24.dp)
     ) {
         Spacer(Modifier.height(20.dp))
-        Column(Modifier.reveal(0)) {
-            Text("Lately", style = MaterialTheme.typography.displayMedium)
-            val days = ui?.checkInDays ?: 0
+        Text("Lately", style = MaterialTheme.typography.displayMedium, modifier = Modifier.reveal(0))
+        val state = ui
+        AnimatedContent(
+            targetState = state?.rangeLabel.orEmpty() to (state?.checkInDays ?: 0),
+            transitionSpec = {
+                (fadeIn(Motion.enter(Motion.Standard)) + slideInVertically(Motion.enter(Motion.Standard)) { it / 2 }) togetherWith
+                    fadeOut(Motion.exit())
+            },
+            label = "rangeLabel"
+        ) { (label, days) ->
             Text(
-                text = if (days == 0) "The last 7 days" else "The last 7 days, $days check-in${if (days == 1) "" else "s"}",
+                text = if (days == 0) label else "$label, $days check-in${if (days == 1) "" else "s"}",
                 style = MaterialTheme.typography.bodyLarge,
                 color = palette.inkSoft
             )
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
 
-        val state = ui
+        val kinds = RangeKind.entries
+        SegmentedPills(
+            options = kinds.map { it.label },
+            selected = kinds.indexOf(state?.kind ?: RangeKind.Week),
+            onSelect = { index ->
+                val kind = kinds[index]
+                if (kind == RangeKind.Custom) pickingCustom = true else viewModel.setKind(kind)
+            },
+            modifier = Modifier.reveal(1)
+        )
+
         if (state != null) {
-            Box(Modifier.fillMaxWidth().reveal(1), contentAlignment = Alignment.Center) {
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.fillMaxWidth().reveal(2), contentAlignment = Alignment.Center) {
                 LatelyFlower(
                     petals = state.petals,
                     faceAverage = state.faceAverage,
-                    modifier = Modifier.fillMaxWidth(0.78f),
-                    bloomKey = state.petals.map { it.area.id to it.score },
-                    selectedAreaId = selectedWeek?.area?.id,
+                    modifier = Modifier.fillMaxWidth(0.8f),
+                    selectedAreaId = detail?.area?.id,
                     onPetalClick = viewModel::selectArea
                 )
             }
 
             if (state.checkInDays == 0) {
-                Spacer(Modifier.height(8.dp))
                 Text(
-                    "Nothing to show yet.",
+                    "Nothing here yet.",
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Your first check-in fills this in.",
+                    "Check-ins in this range will fill your flower.",
                     style = MaterialTheme.typography.bodyLarge, color = palette.inkSoft,
                     modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
                 )
-            } else {
-                Spacer(Modifier.height(24.dp))
+            }
+
+            if (state.insights.isNotEmpty()) {
+                Spacer(Modifier.height(20.dp))
                 state.insights.forEachIndexed { index, insight ->
-                    val area = state.rows.firstOrNull { it.area.id == insight.areaId }?.area
-                    LatelyCard(Modifier.reveal(index + 2).padding(bottom = 12.dp)) {
+                    val area = state.rows.firstOrNull { it.area.id == insight.areaId }?.area ?: return@forEachIndexed
+                    val tone = areaTone(area.hexColor)
+                    LatelyCard(Modifier.reveal(index + 3).padding(bottom = 14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            if (area != null) GlyphBlob(area.iconKey, parseHexColor(area.hexColor), 48.dp, seed = index + 5)
+                            GlyphBlob(area.iconKey, tone.fill, 52.dp, seed = index + 5, shade = tone.shade)
                             Column(Modifier.weight(1f)) {
-                                SectionLabel(insight.title)
-                                Spacer(Modifier.height(4.dp))
+                                Text(insight.title, style = MaterialTheme.typography.titleMedium, color = tone.line)
+                                Spacer(Modifier.height(2.dp))
                                 Text(insight.body, style = MaterialTheme.typography.bodyLarge)
                             }
                         }
@@ -113,7 +161,7 @@ fun LatelyInsightsScreen(viewModel: LatelyViewModel) {
             }
 
             if (state.rows.isNotEmpty()) {
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(14.dp))
                 SectionLabel("By area", Modifier.padding(bottom = 12.dp))
                 state.rows.forEachIndexed { index, row ->
                     AreaRowItem(row, index) { viewModel.selectArea(row.area.id) }
@@ -121,7 +169,7 @@ fun LatelyInsightsScreen(viewModel: LatelyViewModel) {
             }
 
             if (state.notes.isNotEmpty()) {
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(20.dp))
                 SectionLabel("Your notes", Modifier.padding(bottom = 12.dp))
                 state.notes.forEach { entry ->
                     LatelyCard(Modifier.padding(bottom = 12.dp)) {
@@ -144,45 +192,145 @@ fun LatelyInsightsScreen(viewModel: LatelyViewModel) {
         Spacer(Modifier.height(140.dp))
     }
 
-    selectedWeek?.let { AreaDetailSheet(week = it, onDismiss = viewModel::dismissArea) }
+    detail?.let { AreaDetailSheet(detail = it, onDismiss = viewModel::dismissArea) }
+
+    if (pickingCustom) {
+        CustomRangeDialog(
+            earliest = firstCheckIn,
+            initialStart = ui?.range?.start,
+            initialEnd = ui?.range?.end,
+            onDismiss = { pickingCustom = false },
+            onConfirm = { s, e ->
+                pickingCustom = false
+                viewModel.setCustom(s, e)
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CustomRangeDialog(
+    earliest: LocalDate?,
+    initialStart: LocalDate?,
+    initialEnd: LocalDate?,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalDate, LocalDate) -> Unit
+) {
+    val palette = Lately.palette
+    fun LocalDate.millis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    fun Long.date(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
+    val today = LocalDate.now()
+    val state = rememberDateRangePickerState(
+        initialSelectedStartDateMillis = initialStart?.millis(),
+        initialSelectedEndDateMillis = initialEnd?.millis(),
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean = !utcTimeMillis.date().isAfter(today)
+            override fun isSelectableYear(year: Int): Boolean = year <= today.year
+        }
+    )
+    val start = state.selectedStartDateMillis
+    val end = state.selectedEndDateMillis
+    val colors = DatePickerDefaults.colors(
+        containerColor = palette.surface,
+        titleContentColor = palette.inkSoft,
+        headlineContentColor = palette.ink,
+        weekdayContentColor = palette.inkSoft,
+        subheadContentColor = palette.inkSoft,
+        yearContentColor = palette.ink,
+        currentYearContentColor = palette.accent,
+        selectedYearContainerColor = palette.accent,
+        selectedYearContentColor = palette.onAccent,
+        dayContentColor = palette.ink,
+        disabledDayContentColor = palette.inkSoft.copy(alpha = 0.4f),
+        selectedDayContainerColor = palette.accent,
+        selectedDayContentColor = palette.onAccent,
+        todayContentColor = palette.accent,
+        todayDateBorderColor = palette.accent,
+        dayInSelectionRangeContainerColor = palette.accent.copy(alpha = 0.22f),
+        dayInSelectionRangeContentColor = palette.ink
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        colors = colors,
+        shape = CardShape,
+        confirmButton = {
+            TextButton(
+                enabled = start != null,
+                onClick = { if (start != null) onConfirm(start.date(), (end ?: start).date()) }
+            ) { Text("Show", style = MaterialTheme.typography.labelLarge, color = palette.accent) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", style = MaterialTheme.typography.labelLarge, color = palette.ink)
+            }
+        }
+    ) {
+        DateRangePicker(
+            state = state,
+            colors = colors,
+            showModeToggle = false,
+            title = {
+                Text(
+                    text = earliest?.let {
+                        "First check-in " + it.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
+                    } ?: "Pick a start and end day",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.inkSoft,
+                    modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)
+                )
+            },
+            modifier = Modifier.height(500.dp)
+        )
+    }
 }
 
 @Composable
 private fun AreaRowItem(row: AreaRow, index: Int, onClick: () -> Unit) {
     val palette = Lately.palette
-    val color = parseHexColor(row.area.hexColor)
+    val tone = areaTone(row.area.hexColor)
     val summary = row.average?.let { "%.1f of 5".format(Locale.getDefault(), it) } ?: "No check-ins"
+    val delta = if (row.average != null && row.previousAverage != null) row.average - row.previousAverage else null
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 10.dp)
             .reveal(index)
             .semantics(mergeDescendants = true) { contentDescription = "${row.area.name}, $summary" }
-            .bouncy(onClick = onClick)
-            .background(palette.surface, com.lately.app.ui.theme.CardShape)
+            .bouncy(onClick = onClick, pressScale = 0.97f)
+            .background(palette.surface, CardShape)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        GlyphBlob(row.area.iconKey, color, 44.dp, seed = row.area.name.length + 1)
+        GlyphBlob(row.area.iconKey, tone.fill, 46.dp, seed = row.area.name.length + 1, shade = tone.shade)
         Column(Modifier.weight(1f)) {
             Text(row.area.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-            Text(summary, style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(summary, style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft)
+                if (delta != null && kotlin.math.abs(delta) >= 0.3f) {
+                    GlyphIcon(if (delta > 0) "up" else "down", tone.line, size = 14.dp, strokeWidth = 2.6f)
+                }
+            }
         }
-        MiniBars(row.days, color)
+        MiniBars(row.buckets, tone)
     }
 }
 
 @Composable
-private fun MiniBars(days: List<Int?>, color: androidx.compose.ui.graphics.Color) {
+private fun MiniBars(buckets: List<BucketScore>, tone: AreaTone) {
     val palette = Lately.palette
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom, modifier = Modifier.height(32.dp)) {
-        days.forEach { score ->
-            if (score == null) {
-                Box(Modifier.width(6.dp).height(6.dp).background(palette.line, RoundedCornerShape(50)))
-            } else {
-                Box(Modifier.width(6.dp).height((6 + 5 * score).dp).background(color, RoundedCornerShape(50)))
-            }
+    Canvas(Modifier.width(92.dp).height(34.dp)) {
+        val n = buckets.size.coerceAtLeast(1)
+        val slot = size.width / n
+        val w = (slot * 0.6f).coerceAtMost(7.dp.toPx())
+        buckets.forEachIndexed { i, b ->
+            val x = slot * i + (slot - w) / 2f
+            val h = if (b.score == null) w else (w + (size.height - w) * (b.score / 5f))
+            drawRoundRect(
+                if (b.score == null) palette.line else tone.fill,
+                Offset(x, size.height - h), Size(w, h), CornerRadius(w / 2f)
+            )
         }
     }
 }

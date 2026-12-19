@@ -109,7 +109,7 @@ private fun TabItem(
     val palette = Lately.palette
     val tint by animateColorAsState(
         if (selected) palette.onAccent else palette.inkSoft,
-        tween(Motion.Standard), label = "tabTint"
+        Motion.color(), label = "tabTint"
     )
     Column(
         modifier = modifier

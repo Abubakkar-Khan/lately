@@ -7,9 +7,12 @@ import com.lately.app.data.model.DailyCheckInEntity
 import com.lately.app.data.model.LifeAreaEntity
 import com.lately.app.data.repository.LatelyRepository
 import com.lately.app.domain.Insights
-import com.lately.app.domain.model.AreaWeek
+import com.lately.app.domain.model.AreaRangeDetail
+import com.lately.app.domain.model.BucketScore
+import com.lately.app.domain.model.DateRange
 import com.lately.app.domain.model.Insight
 import com.lately.app.domain.model.PetalData
+import com.lately.app.domain.model.RangeKind
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,11 +25,15 @@ import kotlin.math.roundToInt
 
 data class AreaRow(
     val area: LifeAreaEntity,
-    val days: List<Int?>, // 7 entries, oldest first
-    val average: Float?
+    val buckets: List<BucketScore>,
+    val average: Float?,
+    val previousAverage: Float?
 )
 
 data class LatelyUi(
+    val kind: RangeKind,
+    val range: DateRange,
+    val rangeLabel: String,
     val petals: List<PetalData>,
     val faceAverage: Float?,
     val insights: List<Insight>,
@@ -35,28 +42,49 @@ data class LatelyUi(
     val notes: List<DailyCheckInEntity>
 )
 
+private data class Selection(val kind: RangeKind, val custom: DateRange?, val today: LocalDate) {
+    val range: DateRange get() = Insights.range(kind, today, custom)
+    /** Current range plus the equally long one before it, for comparisons. */
+    val fetch: DateRange get() = DateRange(Insights.previous(range).start, range.end)
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class LatelyViewModel(repository: LatelyRepository) : ViewModel() {
 
-    private val today = MutableStateFlow(LocalDate.now())
+    private val selection = MutableStateFlow(Selection(RangeKind.Week, null, LocalDate.now()))
     private val selectedAreaId = MutableStateFlow<String?>(null)
 
     private val areas = repository.areasFlow()
-    private val scoreRows = today.flatMapLatest { d -> repository.scoresBetween(d.minusDays(6), d) }
-    private val notes = repository.recentNotes()
+    private val rows = selection.flatMapLatest { s -> repository.scoresBetween(s.fetch.start, s.fetch.end) }
+    private val notes = selection.flatMapLatest { s -> repository.notesBetween(s.range.start, s.range.end) }
 
-    val ui: StateFlow<LatelyUi?> = combine(areas, scoreRows, notes, today) { areaList, rows, noteList, date ->
-        build(areaList, rows, noteList, date)
+    val firstCheckIn: StateFlow<LocalDate?> = repository.firstCheckInDate()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val ui: StateFlow<LatelyUi?> = combine(areas, rows, notes, selection) { areaList, scoreRows, noteList, sel ->
+        build(areaList, scoreRows, noteList, sel)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val selectedWeek: StateFlow<AreaWeek?> = combine(areas, scoreRows, today, selectedAreaId) { areaList, rows, date, id ->
+    val selectedDetail: StateFlow<AreaRangeDetail?> = combine(areas, rows, selection, selectedAreaId) { areaList, scoreRows, sel, id ->
         areaList.firstOrNull { it.id == id }?.let { area ->
-            Insights.areaWeek(area, rows.filter { it.areaId == area.id }, date)
+            val inRange = Insights.inRange(scoreRows, sel.range).filter { it.areaId == area.id }
+            Insights.areaDetail(area, inRange, sel.kind, sel.range, sel.today)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun refreshDate() {
-        today.value = LocalDate.now()
+        val now = LocalDate.now()
+        if (selection.value.today != now) selection.value = selection.value.copy(today = now)
+    }
+
+    fun setKind(kind: RangeKind) {
+        selection.value = selection.value.copy(kind = kind)
+    }
+
+    fun setCustom(start: LocalDate, end: LocalDate) {
+        val s = minOf(start, end)
+        val e = maxOf(start, end)
+        selection.value = selection.value.copy(kind = RangeKind.Custom, custom = DateRange(s, e))
     }
 
     fun selectArea(id: String) {
@@ -69,24 +97,32 @@ class LatelyViewModel(repository: LatelyRepository) : ViewModel() {
 
     private fun build(
         areaList: List<LifeAreaEntity>,
-        rows: List<DayAreaScore>,
+        allRows: List<DayAreaScore>,
         noteList: List<DailyCheckInEntity>,
-        date: LocalDate
+        sel: Selection
     ): LatelyUi {
-        val averages = Insights.averages(rows)
-        val days = Insights.lastSevenDays(date)
+        val range = sel.range
+        val current = Insights.inRange(allRows, range)
+        val before = Insights.inRange(allRows, Insights.previous(range))
+        val averages = Insights.averages(current)
+        val previous = Insights.averages(before)
+        val buckets = Insights.buckets(range, sel.today)
         return LatelyUi(
+            kind = sel.kind,
+            range = range,
+            rangeLabel = Insights.rangeLabel(sel.kind, range),
             petals = areaList.map { PetalData(it, averages[it.id]?.roundToInt() ?: 0) },
             faceAverage = Insights.overall(averages.values),
-            insights = Insights.insights(areaList, averages),
+            insights = Insights.insights(areaList, averages, previous, Insights.periodWord(sel.kind)),
             rows = areaList.map { area ->
                 AreaRow(
                     area = area,
-                    days = days.map { Insights.scoresOn(rows, it)[area.id] },
-                    average = averages[area.id]
+                    buckets = Insights.bucketScores(current.filter { it.areaId == area.id }, buckets),
+                    average = averages[area.id],
+                    previousAverage = previous[area.id]
                 )
             },
-            checkInDays = rows.map { it.dateString }.distinct().size,
+            checkInDays = current.map { it.dateString }.distinct().size,
             notes = noteList
         )
     }

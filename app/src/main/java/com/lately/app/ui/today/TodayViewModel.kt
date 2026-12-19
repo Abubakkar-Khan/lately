@@ -4,8 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lately.app.data.repository.LatelyRepository
 import com.lately.app.domain.Insights
-import com.lately.app.domain.model.AreaWeek
+import com.lately.app.domain.model.AreaRangeDetail
 import com.lately.app.domain.model.PetalData
+import com.lately.app.domain.model.RangeKind
 import com.lately.app.domain.model.WeekDot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +21,8 @@ data class TodayUi(
     val petals: List<PetalData>,
     val faceAverage: Float?,
     val checkedInToday: Boolean,
-    val week: List<WeekDot>
+    val week: List<WeekDot>,
+    val daysThisWeek: Int
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -35,22 +37,28 @@ class TodayViewModel(repository: LatelyRepository) : ViewModel() {
     /** Null until the first emission, so the screen can show a loading state. */
     val ui: StateFlow<TodayUi?> = combine(areas, rows, today) { areaList, scoreRows, date ->
         val todayScores = Insights.scoresOn(scoreRows, date)
+        val week = Insights.weekDots(scoreRows, date)
         TodayUi(
             petals = areaList.map { PetalData(it, todayScores[it.id] ?: 0) },
             faceAverage = Insights.overall(todayScores.values),
             checkedInToday = todayScores.isNotEmpty(),
-            week = Insights.weekDots(scoreRows, date)
+            week = week,
+            daysThisWeek = week.count { it.average != null }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val selectedWeek: StateFlow<AreaWeek?> = combine(areas, rows, today, selectedAreaId) { areaList, scoreRows, date, id ->
+    val selectedDetail: StateFlow<AreaRangeDetail?> = combine(areas, rows, today, selectedAreaId) { areaList, scoreRows, date, id ->
         areaList.firstOrNull { it.id == id }?.let { area ->
-            Insights.areaWeek(area, scoreRows.filter { it.areaId == area.id }, date)
+            Insights.areaDetail(
+                area, scoreRows.filter { it.areaId == area.id },
+                RangeKind.Week, Insights.range(RangeKind.Week, date), date
+            )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun refreshDate() {
-        today.value = LocalDate.now()
+        val now = LocalDate.now()
+        if (today.value != now) today.value = now
     }
 
     fun selectArea(id: String) {

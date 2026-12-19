@@ -2,18 +2,111 @@ package com.lately.app.domain
 
 import com.lately.app.data.local.DayAreaScore
 import com.lately.app.data.model.LifeAreaEntity
-import com.lately.app.domain.model.AreaWeek
-import com.lately.app.domain.model.DayScore
+import com.lately.app.domain.model.AreaRangeDetail
+import com.lately.app.domain.model.Bucket
+import com.lately.app.domain.model.BucketScore
+import com.lately.app.domain.model.BucketSize
+import com.lately.app.domain.model.DateRange
 import com.lately.app.domain.model.Insight
+import com.lately.app.domain.model.RangeKind
 import com.lately.app.domain.model.WeekDot
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.abs
 
 /** Pure functions that turn raw scores into what the screens show. Descriptive, never diagnostic. */
 object Insights {
     private val iso = DateTimeFormatter.ISO_LOCAL_DATE
+    // Built on use so a language change while the app runs is picked up.
+    private val dayMonth get() = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+    private val dayMonthYear get() = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
+
+    // ---- Ranges --------------------------------------------------------
+
+    fun range(kind: RangeKind, today: LocalDate, custom: DateRange? = null): DateRange = when (kind) {
+        RangeKind.Week -> DateRange(today.minusDays(6), today)
+        RangeKind.Month -> DateRange(today.minusDays(29), today)
+        RangeKind.Year -> DateRange(today.withDayOfMonth(1).minusMonths(11), today)
+        RangeKind.Custom -> custom ?: DateRange(today.minusDays(6), today)
+    }
+
+    /** The same number of days, directly before [r]. */
+    fun previous(r: DateRange): DateRange =
+        DateRange(r.start.minusDays(r.days.toLong()), r.start.minusDays(1))
+
+    fun rangeLabel(kind: RangeKind, r: DateRange): String = when (kind) {
+        RangeKind.Week -> "Last 7 days"
+        RangeKind.Month -> "Last 30 days"
+        RangeKind.Year -> "Last 12 months"
+        RangeKind.Custom -> "${r.start.format(dayMonth)} - ${r.end.format(dayMonthYear)}"
+    }
+
+    fun periodWord(kind: RangeKind): String = when (kind) {
+        RangeKind.Week -> "week"
+        RangeKind.Month -> "30 days"
+        RangeKind.Year -> "year"
+        RangeKind.Custom -> "period"
+    }
+
+    fun bucketSize(r: DateRange): BucketSize = when {
+        r.days <= 31 -> BucketSize.Day
+        r.days <= 120 -> BucketSize.Week
+        else -> BucketSize.Month
+    }
+
+    /** Splits [r] into chart buckets: days up to a month, weeks up to ~4 months, then months. */
+    fun buckets(r: DateRange, today: LocalDate): List<Bucket> {
+        fun current(s: LocalDate, e: LocalDate) = !today.isBefore(s) && !today.isAfter(e)
+        return when (bucketSize(r)) {
+            BucketSize.Day -> (0 until r.days).map { offset ->
+                val d = r.start.plusDays(offset.toLong())
+                val label = if (r.days <= 7) {
+                    d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                } else {
+                    d.dayOfMonth.toString()
+                }
+                Bucket(d, d, label, d == today)
+            }
+
+            BucketSize.Week -> generateSequence(r.start) { it.plusDays(7) }
+                .takeWhile { !it.isAfter(r.end) }
+                .map { s ->
+                    val e = minOf(s.plusDays(6), r.end)
+                    Bucket(s, e, s.format(dayMonth), current(s, e))
+                }
+                .toList()
+
+            BucketSize.Month -> generateSequence(YearMonth.from(r.start)) { it.plusMonths(1) }
+                .takeWhile { !it.isAfter(YearMonth.from(r.end)) }
+                .map { m ->
+                    val s = maxOf(m.atDay(1), r.start)
+                    val e = minOf(m.atEndOfMonth(), r.end)
+                    Bucket(s, e, m.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()), current(s, e))
+                }
+                .toList()
+        }
+    }
+
+    /** Average of all [rows] that fall inside each bucket. */
+    fun bucketScores(rows: List<DayAreaScore>, buckets: List<Bucket>): List<BucketScore> {
+        val byDate = rows.groupBy { LocalDate.parse(it.dateString) }
+        return buckets.map { b ->
+            val values = byDate.filterKeys { !it.isBefore(b.start) && !it.isAfter(b.end) }
+                .values.flatten().map { it.score }
+            BucketScore(b.label, overall(values), b.isCurrent)
+        }
+    }
+
+    fun inRange(rows: List<DayAreaScore>, r: DateRange): List<DayAreaScore> {
+        val s = r.start.format(iso)
+        val e = r.end.format(iso)
+        return rows.filter { it.dateString in s..e }
+    }
+
+    // ---- Today ---------------------------------------------------------
 
     /** The seven days ending on [today], oldest first. */
     fun lastSevenDays(today: LocalDate): List<LocalDate> =
@@ -24,72 +117,96 @@ object Insights {
         return rows.filter { it.dateString == key }.associate { it.areaId to it.score }
     }
 
+    fun weekDots(rows: List<DayAreaScore>, today: LocalDate): List<WeekDot> =
+        lastSevenDays(today).map { date ->
+            WeekDot(
+                label = date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                average = overall(scoresOn(rows, date).values),
+                isToday = date == today
+            )
+        }
+
+    // ---- Summaries -----------------------------------------------------
+
     /** Average score per area over [rows]. Areas without any score are missing from the map. */
     fun averages(rows: List<DayAreaScore>): Map<String, Float> =
         rows.groupBy { it.areaId }.mapValues { (_, v) -> v.map { it.score }.average().toFloat() }
 
-    /** Overall average over every area score, or null when nothing was scored. */
+    /** Overall average, or null when nothing was scored. */
     fun overall(scores: Collection<Number>): Float? =
         if (scores.isEmpty()) null else scores.map { it.toFloat() }.average().toFloat()
 
-    fun weekDots(rows: List<DayAreaScore>, today: LocalDate): List<WeekDot> =
-        lastSevenDays(today).map { date ->
-            val values = scoresOn(rows, date).values
-            WeekDot(
-                label = date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
-                average = overall(values),
-                isToday = date == today
-            )
-        }
-
-    fun areaWeek(area: LifeAreaEntity, rows: List<DayAreaScore>, today: LocalDate): AreaWeek {
-        val days = lastSevenDays(today).map { date ->
-            DayScore(
-                dateString = date.format(iso),
-                dayLabel = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
-                score = scoresOn(rows, date)[area.id],
-                isToday = date == today
-            )
-        }
-        val scored = days.filter { it.score != null }
-        if (scored.isEmpty()) {
-            return AreaWeek(
-                area, days,
-                summary = "Nothing here yet this week.",
-                highlight = "Check in and it will show up."
-            )
-        }
-        val avg = scored.map { it.score!! }.average()
+    fun areaDetail(
+        area: LifeAreaEntity,
+        areaRows: List<DayAreaScore>,
+        kind: RangeKind,
+        r: DateRange,
+        today: LocalDate
+    ): AreaRangeDetail {
+        val buckets = buckets(r, today)
+        val scores = bucketScores(areaRows, buckets)
+        val label = rangeLabel(kind, r)
+        val avg = overall(areaRows.map { it.score })
+            ?: return AreaRangeDetail(area, label, scores, "Nothing here yet.", "Check in and it will show up.")
         val summary = when {
-            avg >= 4.2 -> "You've given ${area.name} a lot of time lately."
-            avg >= 3.2 -> "${area.name} has had a steady share of your week."
-            avg >= 2.2 -> "${area.name} got a little of your time this week."
-            else -> "${area.name} has been quiet this week."
+            avg >= 4.2f -> "You've given ${area.name} a lot of time."
+            avg >= 3.2f -> "${area.name} has had a steady share."
+            avg >= 2.2f -> "${area.name} got a little of your time."
+            else -> "${area.name} has been quiet."
         }
-        val best = scored.maxBy { it.score!! }
-        val highlight = if (scored.map { it.score }.distinct().size == 1) {
-            "Pretty even across the days you checked in."
+        val scored = buckets.zip(scores).filter { it.second.score != null }
+        val highlight = if (scored.map { it.second.score }.distinct().size <= 1) {
+            "Pretty even across the times you checked in."
         } else {
-            "Most of your time went here on ${best.dayLabel}."
+            val best = scored.maxBy { it.second.score!! }.first
+            when (bucketSize(r)) {
+                BucketSize.Day -> if (r.days <= 7) {
+                    "Most of your time went here on ${best.label}."
+                } else {
+                    "Most of your time went here around ${best.start.format(dayMonth)}."
+                }
+                BucketSize.Week -> "Most of your time went here the week of ${best.label}."
+                BucketSize.Month -> "Most of your time went here in ${best.label}."
+            }
         }
-        return AreaWeek(area, days, summary, highlight)
+        return AreaRangeDetail(area, label, scores, summary, highlight)
     }
 
-    /** Up to two gentle observations. Needs at least two areas with scores. */
-    fun insights(areas: List<LifeAreaEntity>, averages: Map<String, Float>): List<Insight> {
+    /** Up to three gentle observations. */
+    fun insights(
+        areas: List<LifeAreaEntity>,
+        averages: Map<String, Float>,
+        previous: Map<String, Float>,
+        periodWord: String
+    ): List<Insight> {
+        val result = mutableListOf<Insight>()
         val rated = areas.filter { averages.containsKey(it.id) }
-        if (rated.size < 2) return emptyList()
-        val sorted = rated.sortedByDescending { averages.getValue(it.id) }
-        val top = sorted.first()
-        val bottom = sorted.last()
-        if (averages.getValue(top.id) - averages.getValue(bottom.id) < 0.5f) return emptyList()
-        return listOf(
-            Insight(top.id, "Most of your time", "${top.name} has had the biggest share lately."),
-            Insight(bottom.id, "Room for more", "${bottom.name} has been quieter. Only if you want it to be.")
-        )
+        if (rated.size >= 2) {
+            val sorted = rated.sortedByDescending { averages.getValue(it.id) }
+            val top = sorted.first()
+            val bottom = sorted.last()
+            if (averages.getValue(top.id) - averages.getValue(bottom.id) >= 0.5f) {
+                result += Insight(top.id, "Most of your time", "${top.name} has had the biggest share.")
+                result += Insight(bottom.id, "Room for more", "${bottom.name} has been quieter. Only if you want it to be.")
+            }
+        }
+        val change = rated
+            .filter { previous.containsKey(it.id) }
+            .maxByOrNull { abs(averages.getValue(it.id) - previous.getValue(it.id)) }
+        if (change != null) {
+            val delta = averages.getValue(change.id) - previous.getValue(change.id)
+            if (abs(delta) >= 0.6f) {
+                result += if (delta > 0) {
+                    Insight(change.id, "On the rise", "${change.name} got more of your time than the previous $periodWord.")
+                } else {
+                    Insight(change.id, "Shifting", "${change.name} got less of your time than the previous $periodWord.")
+                }
+            }
+        }
+        return result
     }
 
-    /** Smile size for the flower face, 0.3 (soft) .. 1 (wide). It never frowns, so no guilt. */
-    fun faceCurve(average: Float?): Float =
-        if (average == null) 0.3f else (0.3f + 0.7f * ((average - 1f) / 4f)).coerceIn(0.3f, 1f)
+    /** Flower mood, 0 (sleepy) .. 1 (beaming). Unknown sits in the middle. It never frowns. */
+    fun mood(average: Float?): Float =
+        if (average == null) 0.5f else ((average - 1f) / 4f).coerceIn(0f, 1f)
 }

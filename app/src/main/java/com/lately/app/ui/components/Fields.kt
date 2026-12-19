@@ -54,7 +54,7 @@ fun LatelyTextField(
 ) {
     val palette = Lately.palette
     val borderColor by animateColorAsState(
-        if (error != null) ErrorColor else palette.line, tween(Motion.Standard), label = "fieldBorder"
+        if (error != null) ErrorColor else palette.line, Motion.color(), label = "fieldBorder"
     )
     Column(modifier) {
         BasicTextField(
@@ -92,34 +92,44 @@ fun LatelyTextField(
     }
 }
 
-/** A pill with a drawn glyph that fills with its color when selected. */
+/** A chunky pill with a drawn glyph that fills with its color (and sits on its shade) when selected. */
 @Composable
 fun AreaChip(
     name: String,
     glyph: String,
     color: Color,
+    shade: Color,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onColor: Color = FaceInk
 ) {
     val palette = Lately.palette
     val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 15.dp, bottomEnd = 24.dp, bottomStart = 17.dp)
-    val fill by animateColorAsState(if (selected) color else palette.surface, tween(Motion.Quick), label = "chipFill")
-    val content by animateColorAsState(if (selected) FaceInk else palette.ink, tween(Motion.Quick), label = "chipContent")
-    val scale by animateFloatAsState(if (selected) 1.04f else 1f, Motion.tactile(), label = "chipScale")
-    Row(
+    val fill by animateColorAsState(if (selected) color else palette.surface, Motion.color(), label = "chipFill")
+    val lip by animateColorAsState(if (selected) shade else palette.line, Motion.color(), label = "chipLip")
+    val content by animateColorAsState(if (selected) onColor else palette.ink, Motion.color(), label = "chipContent")
+    val pop by animateFloatAsState(if (selected) 1f else 0f, Motion.jelly(), label = "chipPop")
+    ChunkySurface(
+        color = fill,
+        lipColor = lip,
+        shape = shape,
+        onClick = onClick,
+        lip = 3.dp,
+        role = Role.Checkbox,
+        border = if (selected) null else palette.line,
         modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .graphicsLayer { val s = 1f + 0.04f * pop * (1f - pop) * 4f; scaleX = s; scaleY = s }
             .semantics { this.selected = selected; contentDescription = name }
-            .bouncy(role = Role.Checkbox, onClick = onClick)
-            .background(fill, shape)
-            .border(1.5.dp, if (selected) color else palette.line, shape)
-            .padding(horizontal = 16.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        GlyphIcon(glyph, content, size = 20.dp)
-        Text(name, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            GlyphIcon(glyph, content, size = 20.dp, strokeWidth = 2.3f)
+            Text(name, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
+        }
     }
 }
 
@@ -131,8 +141,8 @@ fun GlyphChoice(
     onClick: () -> Unit
 ) {
     val palette = Lately.palette
-    val fill by animateColorAsState(if (selected) palette.accent else palette.surfaceHigh, tween(Motion.Quick), label = "glyphFill")
-    val tint by animateColorAsState(if (selected) palette.onAccent else palette.ink, tween(Motion.Quick), label = "glyphTint")
+    val fill by animateColorAsState(if (selected) palette.accent else palette.surfaceHigh, Motion.color(), label = "glyphFill")
+    val tint by animateColorAsState(if (selected) palette.onAccent else palette.ink, Motion.color(), label = "glyphTint")
     Box(
         modifier = Modifier
             .size(46.dp)

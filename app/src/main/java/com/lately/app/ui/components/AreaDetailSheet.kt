@@ -17,20 +17,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.lately.app.domain.model.AreaWeek
-import com.lately.app.domain.model.parseHexColor
+import com.lately.app.domain.model.AreaRangeDetail
 import com.lately.app.ui.theme.Lately
 import com.lately.app.ui.theme.SheetShape
+import com.lately.app.ui.theme.areaTone
 
-/** Seven days of one area, with a plain-words summary. Shown from Today and Lately. */
+/** One area over the chosen range, with a plain-words summary. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AreaDetailSheet(
-    week: AreaWeek,
+    detail: AreaRangeDetail,
     onDismiss: () -> Unit
 ) {
     val palette = Lately.palette
-    val color = parseHexColor(week.area.hexColor)
+    val tone = areaTone(detail.area.hexColor)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -47,16 +47,16 @@ fun AreaDetailSheet(
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                GlyphBlob(week.area.iconKey, color, 64.dp, seed = week.area.name.length, alive = true)
+                GlyphBlob(detail.area.iconKey, tone.fill, 64.dp, seed = detail.area.name.length, alive = true, shade = tone.shade)
                 Column {
-                    Text(week.area.name, style = MaterialTheme.typography.headlineMedium)
-                    Text("Last 7 days", style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft)
+                    Text(detail.area.name, style = MaterialTheme.typography.headlineMedium)
+                    Text(detail.rangeLabel, style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft)
                 }
             }
-            WeeklyBarChart(days = week.days, color = color)
+            RangeBarChart(buckets = detail.buckets, tone = tone)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(week.summary, style = MaterialTheme.typography.titleMedium)
-                Text(week.highlight, style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft)
+                Text(detail.summary, style = MaterialTheme.typography.titleMedium)
+                Text(detail.highlight, style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft)
             }
             Spacer(Modifier.height(4.dp))
         }

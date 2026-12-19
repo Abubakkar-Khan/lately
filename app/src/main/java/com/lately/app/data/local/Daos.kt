@@ -82,8 +82,14 @@ abstract class CheckInDao {
     )
     abstract suspend fun scoresOn(date: String): List<DayAreaScore>
 
-    @Query("SELECT * FROM daily_checkins WHERE note != '' ORDER BY dateString DESC LIMIT :limit")
-    abstract fun recentNotesFlow(limit: Int): Flow<List<DailyCheckInEntity>>
+    @Query(
+        "SELECT * FROM daily_checkins WHERE note != '' AND dateString >= :start AND dateString <= :end " +
+            "ORDER BY dateString DESC LIMIT :limit"
+    )
+    abstract fun notesBetweenFlow(start: String, end: String, limit: Int): Flow<List<DailyCheckInEntity>>
+
+    @Query("SELECT MIN(dateString) FROM daily_checkins")
+    abstract fun firstDateFlow(): Flow<String?>
 
     @Query("DELETE FROM daily_checkins")
     abstract suspend fun deleteAll()

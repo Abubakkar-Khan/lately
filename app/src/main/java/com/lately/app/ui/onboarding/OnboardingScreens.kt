@@ -47,7 +47,6 @@ import com.lately.app.domain.AreaPresets
 import com.lately.app.domain.NameValidator
 import com.lately.app.domain.model.AreaDraft
 import com.lately.app.domain.model.PetalData
-import com.lately.app.domain.model.parseHexColor
 import com.lately.app.data.model.LifeAreaEntity
 import com.lately.app.ui.components.AddAreaForm
 import com.lately.app.ui.components.AreaChip
@@ -59,6 +58,7 @@ import com.lately.app.ui.components.LatelyTextField
 import com.lately.app.ui.components.reveal
 import com.lately.app.ui.theme.Lately
 import com.lately.app.ui.theme.Motion
+import com.lately.app.ui.theme.areaTone
 
 private const val STEP_INTRO = 0
 private const val STEP_NAME = 1
@@ -105,8 +105,8 @@ fun OnboardingFlow(
             modifier = Modifier.weight(1f),
             transitionSpec = {
                 val dx = if (targetState > initialState) 1 else -1
-                (fadeIn(tween(Motion.Nav)) + slideInHorizontally(tween(Motion.Nav, easing = FastOutSlowInEasing)) { it / 8 * dx }) togetherWith
-                    (fadeOut(tween(Motion.Quick)) + slideOutHorizontally(tween(Motion.Nav, easing = FastOutSlowInEasing)) { -it / 8 * dx })
+                (fadeIn(Motion.enter()) + slideInHorizontally(Motion.glide()) { it / 8 * dx }) togetherWith
+                    (fadeOut(Motion.exit()) + slideOutHorizontally(Motion.glide()) { -it / 8 * dx })
             },
             label = "onboardingStep"
         ) { current ->
@@ -242,8 +242,7 @@ private fun AreasStep(
                 LatelyFlower(
                     petals = preview,
                     faceAverage = 3f,
-                    modifier = Modifier.size(150.dp),
-                    bloomKey = chosen.size
+                    modifier = Modifier.size(150.dp)
                 )
             }
             Spacer(Modifier.height(16.dp))
@@ -252,19 +251,21 @@ private fun AreasStep(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 suggestions.forEach { d ->
-                    AreaChip(d.name, d.iconKey, parseHexColor(d.hexColor), d.id in pickedIds, { onToggleSuggestion(d.id) })
+                    val tone = areaTone(d.hexColor)
+                    AreaChip(d.name, d.iconKey, tone.fill, tone.shade, d.id in pickedIds, { onToggleSuggestion(d.id) })
                 }
                 customAreas.forEach { d ->
-                    AreaChip(d.name, d.iconKey, parseHexColor(d.hexColor), true, { onRemoveCustom(d.id) })
+                    val tone = areaTone(d.hexColor)
+                    AreaChip(d.name, d.iconKey, tone.fill, tone.shade, true, { onRemoveCustom(d.id) })
                 }
                 if (chosen.size < AreaPresets.MAX_AREAS) {
-                    AreaChip("Add your own", "plus", palette.accent, showForm, { showForm = !showForm })
+                    AreaChip("Add your own", "plus", palette.accent, palette.accentShade, showForm, { showForm = !showForm }, onColor = palette.onAccent)
                 }
             }
             AnimatedVisibility(
                 visible = showForm && chosen.size < AreaPresets.MAX_AREAS,
-                enter = expandVertically(tween(Motion.Standard)) + fadeIn(tween(Motion.Standard)),
-                exit = shrinkVertically(tween(Motion.Quick)) + fadeOut(tween(Motion.Quick))
+                enter = expandVertically(Motion.enter()) + fadeIn(Motion.enter()),
+                exit = shrinkVertically(Motion.exit()) + fadeOut(Motion.exit())
             ) {
                 Column {
                     Spacer(Modifier.height(16.dp))

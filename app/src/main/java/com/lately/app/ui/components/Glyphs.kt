@@ -146,6 +146,16 @@ private fun DrawScope.drawGlyph(key: String, color: Color, w: Float) {
             moveTo(5f, 12.5f); lineTo(10f, 17.5f); lineTo(19f, 7f)
         }, color, style = stroke)
 
+        "up" -> drawPath(Path().apply {
+            moveTo(12f, 19f); lineTo(12f, 5.5f)
+            moveTo(6.5f, 11f); lineTo(12f, 5.5f); lineTo(17.5f, 11f)
+        }, color, style = stroke)
+
+        "down" -> drawPath(Path().apply {
+            moveTo(12f, 5f); lineTo(12f, 18.5f)
+            moveTo(6.5f, 13f); lineTo(12f, 18.5f); lineTo(17.5f, 13f)
+        }, color, style = stroke)
+
         "back" -> drawPath(Path().apply {
             moveTo(15f, 5f); lineTo(8f, 12f); lineTo(15f, 19f)
         }, color, style = stroke)

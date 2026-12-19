@@ -51,7 +51,6 @@ import androidx.core.content.ContextCompat
 import com.lately.app.data.model.UserEntity
 import com.lately.app.domain.AreaPresets
 import com.lately.app.domain.NameValidator
-import com.lately.app.domain.model.parseHexColor
 import com.lately.app.ui.components.AddAreaForm
 import com.lately.app.ui.components.AreaChip
 import com.lately.app.ui.components.ButtonStyle
@@ -68,6 +67,7 @@ import com.lately.app.ui.theme.CardShape
 import com.lately.app.ui.theme.LatelyPalette
 import com.lately.app.ui.theme.Lately
 import com.lately.app.ui.theme.Motion
+import com.lately.app.ui.theme.areaTone
 import com.lately.app.ui.theme.paletteFor
 
 private enum class Confirm { ClearCheckIns, StartOver }
@@ -148,8 +148,8 @@ fun ProfileScreen(
                 )
                 AnimatedVisibility(
                     visible = NameValidator.normalize(nameDraft) != user.name,
-                    enter = expandVertically(tween(Motion.Standard)) + fadeIn(tween(Motion.Standard)),
-                    exit = shrinkVertically(tween(Motion.Quick)) + fadeOut(tween(Motion.Quick))
+                    enter = expandVertically(Motion.enter()) + fadeIn(Motion.enter()),
+                    exit = shrinkVertically(Motion.exit()) + fadeOut(Motion.exit())
                 ) {
                     LatelyButton("Save name", ::saveName, modifier = Modifier.fillMaxWidth())
                 }
@@ -176,7 +176,7 @@ fun ProfileScreen(
                 Triple("Afternoon", "spark", "AFTERNOON"),
                 Triple("Evening", "moon", "EVENING")
             ).forEach { (label, glyph, value) ->
-                AreaChip(label, glyph, palette.accent, user.reminderPeriod == value, { chooseReminder(value) })
+                AreaChip(label, glyph, palette.accent, palette.accentShade, user.reminderPeriod == value, { chooseReminder(value) }, onColor = palette.onAccent)
             }
         }
 
@@ -192,7 +192,8 @@ fun ProfileScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    GlyphBlob(area.iconKey, parseHexColor(area.hexColor), 40.dp, seed = area.name.length + 1)
+                    val tone = areaTone(area.hexColor)
+                    GlyphBlob(area.iconKey, tone.fill, 42.dp, seed = area.name.length + 1, shade = tone.shade)
                     Text(area.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.weight(1f))
                     GlyphButton("trash", "Remove ${area.name}", { areaToRemove = area.id }, size = 40.dp)
                 }
@@ -207,8 +208,8 @@ fun ProfileScreen(
                 )
                 AnimatedVisibility(
                     visible = showAddForm,
-                    enter = expandVertically(tween(Motion.Standard)) + fadeIn(tween(Motion.Standard)),
-                    exit = shrinkVertically(tween(Motion.Quick)) + fadeOut(tween(Motion.Quick))
+                    enter = expandVertically(Motion.enter()) + fadeIn(Motion.enter()),
+                    exit = shrinkVertically(Motion.exit()) + fadeOut(Motion.exit())
                 ) {
                     Column(Modifier.padding(top = 6.dp)) {
                         AddAreaForm(

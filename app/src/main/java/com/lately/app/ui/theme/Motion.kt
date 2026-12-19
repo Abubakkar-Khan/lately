@@ -1,32 +1,51 @@
 package com.lately.app.ui.theme
 
 import android.provider.Settings
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 
-/** Every duration, spring and easing in the app lives here. */
+/**
+ * Every duration, spring and easing in the app lives here.
+ * Entrances decelerate slowly (slow-out), exits accelerate and are quicker (slow-in).
+ * Springs are soft and slightly under-damped so things settle instead of snapping.
+ */
 object Motion {
-    const val Quick = 180
-    const val Standard = 260
-    const val Nav = 220
-    const val Reveal = 380
-    const val Bloom = 900
+    val EaseOut = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)   // emphasized decelerate
+    val EaseIn = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)    // emphasized accelerate
+    val EaseInOut = CubicBezierEasing(0.2f, 0f, 0f, 1f)      // emphasized
+
+    const val Quick = 200
+    const val Standard = 340
+    const val Enter = 460
+    const val Exit = 200
+    const val Reveal = 640
+    const val Bloom = 1400
     const val StaggerStep = 70L
-    const val MaxStagger = 3
+    const val MaxStagger = 4
 
-    /** Tactile things (presses, selections) overshoot a little and settle fast. */
-    fun <T> tactile() = spring<T>(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium)
+    /** Presses: a little give and a gentle rebound. */
+    fun <T> tactile(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.52f, stiffness = 420f)
 
-    /** Softer settle for larger movements like the tab indicator. */
-    fun <T> soft() = spring<T>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
+    /** Larger movement (indicators, sizes): settles slowly with a hint of overshoot. */
+    fun <T> soft(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.78f, stiffness = 180f)
 
-    /** Navigation is ease-in-out, never springy. */
-    fun <T> nav() = tween<T>(Nav, easing = FastOutSlowInEasing)
+    /** Liquid and jelly: visibly wobbles before resting. */
+    fun <T> jelly(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.38f, stiffness = 140f)
+
+    /** Interruptible slides between steps. */
+    fun <T> glide(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.92f, stiffness = 170f)
+
+    fun <T> enter(duration: Int = Enter, delay: Int = 0): FiniteAnimationSpec<T> =
+        tween(duration, delay, EaseOut)
+
+    fun <T> exit(duration: Int = Exit): FiniteAnimationSpec<T> = tween(duration, easing = EaseIn)
+
+    fun <T> color(): FiniteAnimationSpec<T> = tween(Standard, easing = EaseInOut)
 }
 
 /** False when the user turned animations off in system settings. */
@@ -39,9 +58,8 @@ fun rememberMotionEnabled(): Boolean {
 }
 
 /** Ease-out-back: reaches 1 with a small overshoot. */
-fun overshoot(t: Float): Float {
-    val c1 = 1.70158f
-    val c3 = c1 + 1f
+fun overshoot(t: Float, amount: Float = 1.4f): Float {
+    val c3 = amount + 1f
     val x = t - 1f
-    return 1f + c3 * x * x * x + c1 * x * x
+    return 1f + c3 * x * x * x + amount * x * x
 }

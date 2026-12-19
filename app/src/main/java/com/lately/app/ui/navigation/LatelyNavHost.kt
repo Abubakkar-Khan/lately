@@ -59,7 +59,7 @@ fun LatelyNavHost(
 
     Crossfade(
         targetState = kind,
-        animationSpec = tween(Motion.Standard),
+        animationSpec = Motion.enter(Motion.Standard),
         modifier = Modifier.fillMaxSize().background(palette.bg),
         label = "session"
     ) { current ->
@@ -89,7 +89,9 @@ private fun MainApp(
     var currentTab by rememberSaveable { mutableStateOf(MainTab.Today) }
     var checkingIn by rememberSaveable { mutableStateOf(false) }
     var checkInRun by rememberSaveable { mutableIntStateOf(0) }
-    val shift = with(LocalDensity.current) { 8.dp.roundToPx() }
+    var saves by rememberSaveable { mutableIntStateOf(0) }
+    var savedThisRun by rememberSaveable { mutableStateOf(false) }
+    val shift = with(LocalDensity.current) { 14.dp.roundToPx() }
 
     BackHandler(enabled = !checkingIn && currentTab != MainTab.Today) { currentTab = MainTab.Today }
 
@@ -98,15 +100,15 @@ private fun MainApp(
             targetState = currentTab,
             modifier = Modifier.fillMaxSize(),
             transitionSpec = {
-                (fadeIn(tween(Motion.Nav)) + slideInVertically(tween(Motion.Nav)) { shift }) togetherWith
-                    fadeOut(tween(Motion.Quick))
+                (fadeIn(Motion.enter(Motion.Enter, delay = 60)) + slideInVertically(Motion.enter(Motion.Enter, delay = 60)) { shift }) togetherWith
+                    fadeOut(Motion.exit(140))
             },
             label = "tabs"
         ) { tab ->
             when (tab) {
                 MainTab.Today -> {
                     val vm = repoViewModel { TodayViewModel(repository) }
-                    TodayScreen(vm, user.name, onStartCheckIn = { checkInRun++; checkingIn = true })
+                    TodayScreen(vm, user.name, celebrateKey = saves, onStartCheckIn = { checkInRun++; checkingIn = true })
                 }
 
                 MainTab.Lately -> {
@@ -130,12 +132,20 @@ private fun MainApp(
 
         AnimatedVisibility(
             visible = checkingIn,
-            enter = fadeIn(tween(Motion.Nav)) + slideInVertically(tween(Motion.Nav)) { it / 12 },
-            exit = fadeOut(tween(Motion.Quick)) + slideOutVertically(tween(Motion.Nav)) { it / 12 },
+            enter = fadeIn(Motion.enter(Motion.Enter)) + slideInVertically(Motion.enter(Motion.Enter)) { it / 6 },
+            exit = fadeOut(Motion.exit(240)) + slideOutVertically(Motion.exit(260)) { it / 8 },
             modifier = Modifier.fillMaxSize()
         ) {
             val vm = repoViewModel(key = "checkin-$checkInRun") { CheckInViewModel(repository) }
-            CheckInFlowScreen(vm, onClose = { checkingIn = false })
+            CheckInFlowScreen(
+                vm,
+                onClose = {
+                    checkingIn = false
+                    // The Today flower hops as the check-in slides away.
+                    if (savedThisRun) { savedThisRun = false; saves++ }
+                },
+                onSaved = { savedThisRun = true }
+            )
         }
     }
 }

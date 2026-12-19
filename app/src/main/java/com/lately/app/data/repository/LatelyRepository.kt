@@ -69,7 +69,11 @@ class LatelyRepository(private val database: LatelyDatabase) {
     fun scoresBetween(start: LocalDate, end: LocalDate): Flow<List<DayAreaScore>> =
         checkInDao.scoresBetweenFlow(start.format(iso), end.format(iso))
 
-    fun recentNotes(limit: Int = 12): Flow<List<DailyCheckInEntity>> = checkInDao.recentNotesFlow(limit)
+    fun notesBetween(start: LocalDate, end: LocalDate, limit: Int = 20): Flow<List<DailyCheckInEntity>> =
+        checkInDao.notesBetweenFlow(start.format(iso), end.format(iso), limit)
+
+    /** The day of the very first check-in, or null before any. */
+    fun firstCheckInDate(): Flow<LocalDate?> = checkInDao.firstDateFlow().map { s -> s?.let(LocalDate::parse) }
 
     suspend fun getTodayScores(): Map<String, Int> =
         checkInDao.scoresOn(LocalDate.now().format(iso)).associate { it.areaId to it.score }
