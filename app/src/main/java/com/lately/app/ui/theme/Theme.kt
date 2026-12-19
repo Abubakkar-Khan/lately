@@ -1,71 +1,69 @@
 package com.lately.app.ui.theme
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-private val LightColorScheme = lightColorScheme(
-    primary = DarkText,
-    onPrimary = WarmCream,
-    primaryContainer = SubtleGray,
-    onPrimaryContainer = DarkText,
-    secondary = PastelYellow,
-    onSecondary = DarkText,
-    background = WarmCream,
-    onBackground = DarkText,
-    surface = WarmSurface,
-    onSurface = DarkText,
-    surfaceVariant = WarmCard,
-    onSurfaceVariant = MutedText,
-    outline = LightBorder
-)
+val LocalPalette = staticCompositionLocalOf { BlackPalette }
 
-private val DarkColorScheme = darkColorScheme(
-    primary = LightText,
-    onPrimary = DarkText,
-    primaryContainer = DarkCard,
-    onPrimaryContainer = LightText,
-    secondary = PastelYellow,
-    onSecondary = DarkText,
-    background = DarkBackground,
-    onBackground = LightText,
-    surface = DarkSurface,
-    onSurface = LightText,
-    surfaceVariant = DarkCard,
-    onSurfaceVariant = DarkMutedText,
-    outline = DarkBorder
-)
+/** Access to the current palette: `Lately.palette.ink`. */
+object Lately {
+    val palette: LatelyPalette
+        @Composable @ReadOnlyComposable get() = LocalPalette.current
+}
 
 @Composable
 fun LatelyTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    themeMode: String = "DARK",
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val palette = paletteFor(themeMode)
+
+    val colorScheme = if (palette.isDark) {
+        darkColorScheme(
+            primary = palette.accent, onPrimary = palette.onAccent,
+            background = palette.bg, onBackground = palette.ink,
+            surface = palette.surface, onSurface = palette.ink,
+            surfaceVariant = palette.surfaceHigh, onSurfaceVariant = palette.inkSoft,
+            outline = palette.line
+        )
+    } else {
+        lightColorScheme(
+            primary = palette.accent, onPrimary = palette.onAccent,
+            background = palette.bg, onBackground = palette.ink,
+            surface = palette.surface, onSurface = palette.ink,
+            surfaceVariant = palette.surfaceHigh, onSurfaceVariant = palette.inkSoft,
+            outline = palette.line
+        )
+    }
+
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window
             if (window != null) {
-                window.statusBarColor = colorScheme.background.toArgb()
-                window.navigationBarColor = colorScheme.background.toArgb()
-                val insetsController = WindowCompat.getInsetsController(window, view)
-                insetsController.isAppearanceLightStatusBars = !darkTheme
-                insetsController.isAppearanceLightNavigationBars = !darkTheme
+                window.statusBarColor = palette.bg.toArgb()
+                window.navigationBarColor = palette.bg.toArgb()
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !palette.isDark
+                controller.isAppearanceLightNavigationBars = !palette.isDark
             }
         }
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    CompositionLocalProvider(LocalPalette provides palette) {
+        MaterialTheme(colorScheme = colorScheme, typography = Typography) {
+            Surface(color = palette.bg, contentColor = palette.ink, content = content)
+        }
+    }
 }

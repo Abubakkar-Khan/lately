@@ -1,4 +1,4 @@
-package com.lately.app.reminder
+﻿package com.lately.app.reminder
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -55,7 +55,7 @@ class ReminderWorker(
 
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("How are things lately? 🌤️")
+            .setContentTitle("How are things lately?")
             .setContentText("Take 30 seconds to pause and reflect on your day.")
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)

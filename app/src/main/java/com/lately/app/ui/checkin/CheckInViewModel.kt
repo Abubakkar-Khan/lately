@@ -5,81 +5,70 @@ import androidx.lifecycle.viewModelScope
 import com.lately.app.data.model.LifeAreaEntity
 import com.lately.app.data.repository.LatelyRepository
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-sealed class CheckInStep {
-    object OverallMood : CheckInStep()
-    data class AreaFeeling(val index: Int) : CheckInStep()
-    object OptionalNote : CheckInStep()
-    object Complete : CheckInStep()
+data class CheckInState(
+    val areas: List<LifeAreaEntity> = emptyList(),
+    val scores: Map<String, Int> = emptyMap(),
+    val note: String = "",
+    val step: Int = 0,
+    val loaded: Boolean = false,
+    val saving: Boolean = false
+) {
+    /** Steps: one per area, then the note, then the saved screen. */
+    val noteStep: Int get() = areas.size
+    val doneStep: Int get() = areas.size + 1
+    val isDone: Boolean get() = loaded && step >= doneStep
 }
 
 class CheckInViewModel(private val repository: LatelyRepository) : ViewModel() {
 
-    val selectedAreas: StateFlow<List<LifeAreaEntity>> = repository.getSelectedAreasFlow()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    private val _state = MutableStateFlow(CheckInState())
+    val state: StateFlow<CheckInState> = _state.asStateFlow()
 
-    private val _currentStep = MutableStateFlow<CheckInStep>(CheckInStep.OverallMood)
-    val currentStep: StateFlow<CheckInStep> = _currentStep.asStateFlow()
-
-    private val _overallMood = MutableStateFlow<Int?>(null)
-    val overallMood: StateFlow<Int?> = _overallMood.asStateFlow()
-
-    private val _areaFeelings = MutableStateFlow<Map<String, Int>>(emptyMap())
-    val areaFeelings: StateFlow<Map<String, Int>> = _areaFeelings.asStateFlow()
-
-    private val _noteText = MutableStateFlow("")
-    val noteText: StateFlow<String> = _noteText.asStateFlow()
-
-    fun selectOverallMood(mood: Int) {
-        _overallMood.value = mood
-        // Transition to first area or note
-        val areas = selectedAreas.value
-        if (areas.isNotEmpty()) {
-            _currentStep.value = CheckInStep.AreaFeeling(0)
-        } else {
-            _currentStep.value = CheckInStep.OptionalNote
-        }
-    }
-
-    fun selectAreaFeeling(areaId: String, feeling: Int) {
-        _areaFeelings.value = _areaFeelings.value + (areaId to feeling)
-        nextAreaStep()
-    }
-
-    fun skipCurrentArea() {
-        nextAreaStep()
-    }
-
-    private fun nextAreaStep() {
-        val current = _currentStep.value
-        if (current is CheckInStep.AreaFeeling) {
-            val nextIndex = current.index + 1
-            if (nextIndex < selectedAreas.value.size) {
-                _currentStep.value = CheckInStep.AreaFeeling(nextIndex)
-            } else {
-                _currentStep.value = CheckInStep.OptionalNote
-            }
-        }
-    }
-
-    fun updateNote(note: String) {
-        _noteText.value = note
-    }
-
-    fun completeCheckIn() {
+    init {
         viewModelScope.launch {
-            val mood = _overallMood.value ?: 3
-            repository.saveCheckIn(
-                overallMood = mood,
-                areaFeelings = _areaFeelings.value,
-                note = _noteText.value
-            )
-            _currentStep.value = CheckInStep.Complete
+            val areas = repository.getAreas()
+            val scores = repository.getTodayScores()
+            val note = repository.getTodayNote()
+            _state.update { it.copy(areas = areas, scores = scores, note = note, loaded = true) }
         }
+    }
+
+    fun setScore(areaId: String, score: Int) {
+        _state.update { it.copy(scores = it.scores + (areaId to score)) }
+    }
+
+    fun setNote(note: String) {
+        _state.update { it.copy(note = note.take(MAX_NOTE)) }
+    }
+
+    fun next() {
+        _state.update { if (it.step < it.noteStep) it.copy(step = it.step + 1) else it }
+    }
+
+    /** Returns false when there is nowhere to go back to. */
+    fun back(): Boolean {
+        val current = _state.value
+        if (current.step == 0 || current.isDone) return false
+        _state.update { it.copy(step = it.step - 1) }
+        return true
+    }
+
+    fun save() {
+        val current = _state.value
+        if (current.saving) return
+        _state.update { it.copy(saving = true) }
+        viewModelScope.launch {
+            repository.saveCheckIn(current.scores, current.note)
+            _state.update { it.copy(saving = false, step = it.doneStep) }
+        }
+    }
+
+    companion object {
+        const val MAX_NOTE = 500
     }
 }

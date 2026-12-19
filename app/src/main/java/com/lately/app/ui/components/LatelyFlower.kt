@@ -1,255 +1,232 @@
 package com.lately.app.ui.components
 
-import android.graphics.Paint
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.lately.app.domain.model.FlowerState
+import com.lately.app.domain.Insights
 import com.lately.app.domain.model.PetalData
-import com.lately.app.ui.theme.DarkText
-import com.lately.app.ui.theme.WarmCard
-import com.lately.app.ui.theme.WarmCream
+import com.lately.app.ui.theme.FaceInk
+import com.lately.app.ui.theme.FaceYellow
+import com.lately.app.ui.theme.Lately
+import com.lately.app.ui.theme.Motion
+import com.lately.app.ui.theme.blobPath
+import com.lately.app.ui.theme.overshoot
+import com.lately.app.ui.theme.rememberMotionEnabled
 import kotlin.math.PI
 import kotlin.math.atan2
-import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
-import kotlin.math.sqrt
 
+private const val TwoPi = (2 * PI).toFloat()
+
+/**
+ * The companion. One fixed-size petal per life area. A petal never grows or shrinks:
+ * how much time you gave an area shows as nested contour lines and a deeper fill.
+ */
 @Composable
 fun LatelyFlower(
-    flowerState: FlowerState,
+    petals: List<PetalData>,
+    faceAverage: Float?,
     modifier: Modifier = Modifier,
-    size: Dp = 280.dp,
+    bloomKey: Any? = Unit,
+    selectedAreaId: String? = null,
     onPetalClick: ((String) -> Unit)? = null
 ) {
-    // Pulse animation for non-checked in state
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 0.98f,
-        targetValue = 1.03f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulseScale"
+    val palette = Lately.palette
+    val motion = rememberMotionEnabled()
+
+    val bloom = remember { Animatable(if (motion) 0f else 1f) }
+    LaunchedEffect(bloomKey, motion) {
+        if (motion) {
+            bloom.snapTo(0f)
+            bloom.animateTo(1f, tween(Motion.Bloom, easing = LinearEasing))
+        } else {
+            bloom.snapTo(1f)
+        }
+    }
+
+    val idle = rememberInfiniteTransition(label = "flowerIdle")
+    val phase = idle.animateFloat(
+        0f, TwoPi,
+        infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Restart),
+        label = "sway"
+    )
+    val blinkClock = idle.animateFloat(
+        0f, 1f,
+        infiniteRepeatable(tween(4600, easing = LinearEasing), RepeatMode.Restart),
+        label = "blink"
+    )
+    val smile = animateFloatAsState(
+        targetValue = Insights.faceCurve(faceAverage),
+        animationSpec = Motion.soft(),
+        label = "smile"
     )
 
-    // Entrance / bloom animation
-    val bloomProgress by animateFloatAsState(
-        targetValue = 1.0f,
-        animationSpec = spring(dampingRatio = 0.65f, stiffness = 200f),
-        label = "bloomProgress"
-    )
+    val description = buildString {
+        append("Your flower. ")
+        petals.forEach {
+            append(it.area.name).append(": ")
+            append(if (it.score > 0) "${it.score} of 5. " else "not rated. ")
+        }
+    }
 
-    val petals = flowerState.petals
-    val count = petals.size.coerceAtLeast(1)
-
-    Box(
-        modifier = modifier.size(size),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(petals, onPetalClick) {
-                    if (onPetalClick != null && petals.isNotEmpty()) {
-                        detectTapGestures { tapOffset ->
-                            val cx = size.toPx() / 2f
-                            val cy = size.toPx() / 2f
-                            val dx = tapOffset.x - cx
-                            val dy = tapOffset.y - cy
-                            val dist = sqrt(dx * dx + dy * dy)
-                            val centerRadius = (size.toPx() / 2f) * 0.28f
-
-                            if (dist > centerRadius) {
-                                var angle = atan2(dy, dx) // -pi to pi
-                                if (angle < 0) angle += (2 * PI).toFloat()
-                                // Rotation offset: top starts at -pi/2
-                                val topOffset = (1.5 * PI).toFloat()
-                                val normalizedAngle = (angle - topOffset + (2 * PI).toFloat()) % (2 * PI).toFloat()
-                                val anglePerPetal = (2 * PI / count).toFloat()
-                                val petalIndex = ((normalizedAngle + anglePerPetal / 2f) / anglePerPetal).toInt() % count
-                                if (petalIndex in petals.indices) {
-                                    onPetalClick(petals[petalIndex].areaId)
-                                }
-                            }
+    Canvas(
+        modifier = modifier
+            .aspectRatio(1f)
+            .semantics { contentDescription = description }
+            .pointerInput(petals, onPetalClick) {
+                if (onPetalClick != null) {
+                    detectTapGestures { offset ->
+                        val c = Offset(size.width / 2f, size.height / 2f)
+                        val d = offset - c
+                        val radius = minOf(size.width, size.height) / 2f
+                        val dist = d.getDistance()
+                        if (petals.isNotEmpty() && dist > radius * 0.2f && dist <= radius) {
+                            val angle = Math.toDegrees(atan2(d.y.toDouble(), d.x.toDouble())) + 90.0
+                            val step = 360.0 / petals.size
+                            val index = ((((angle % 360.0) + 360.0) % 360.0 + step / 2) / step).toInt() % petals.size
+                            onPetalClick(petals[index].area.id)
                         }
                     }
                 }
-        ) {
-            val cx = this.size.width / 2f
-            val cy = this.size.height / 2f
-            val maxRadius = (this.size.width / 2f) * 0.88f
-            val centerRadius = maxRadius * 0.32f
-
-            val effectiveScale = if (!flowerState.isCheckedInToday) pulseScale else 1.0f
-
-            val angleStep = (2 * PI / count).toFloat()
-            // Start at top (-PI/2)
-            val startAngle = (-PI / 2).toFloat()
-
-            // 1. Draw each Petal
-            petals.forEachIndexed { i, petal ->
-                val angle = startAngle + i * angleStep
-                val animatedLevel = petal.level * bloomProgress * effectiveScale
-                // Petal extends from centerRadius out to petalMaxR
-                val petalLength = centerRadius + (maxRadius - centerRadius) * animatedLevel.coerceIn(0.2f, 1.1f)
-                val petalSpread = angleStep * 0.52f
-
-                drawPetal(
-                    cx = cx,
-                    cy = cy,
-                    angle = angle,
-                    centerRadius = centerRadius * 0.75f,
-                    outerRadius = petalLength,
-                    spreadAngle = petalSpread,
-                    color = petal.color
-                )
             }
+    ) {
+        val r = size.minDimension / 2f * 0.98f
+        val c = Offset(size.width / 2f, size.height / 2f)
+        val n = petals.size
+        val bloomValue = bloom.value
+        val p = if (motion) phase.value else 0f
 
-            // 2. Draw outer icon emojis & subtle labels
-            val textPaint = Paint().apply {
-                isAntiAlias = true
-                textAlign = Paint.Align.CENTER
-                textSize = 22.sp.toPx()
+        val rIn = r * 0.17f
+        val rOut = r * 0.97f
+        val len = rOut - rIn
+        val halfW = min(r * 0.42f, r * 0.6f * sin(PI / max(n, 3)).toFloat() * 0.95f)
+
+        petals.forEachIndexed { i, petal ->
+            val angleDeg = 360f * i / max(n, 1)
+            val sway = if (motion) 2.4f * sin(p + i * 0.9f) else 0f
+            val widthJitter = 1f + 0.07f * sin(i * 2.1f + 0.5f)
+            val tipDx = r * 0.035f * sin(i * 2.3f + 1f)
+            val t = (bloomValue * 1.6f - i.toFloat() / max(n, 1) * 0.6f).coerceIn(0f, 1f)
+            val s = overshoot(t)
+            val path = petalPath(rIn, len, halfW * widthJitter, tipDx)
+            val selected = petal.area.id == selectedAreaId
+            val color = petal.color
+
+            translate(c.x, c.y) {
+                rotate(angleDeg + sway, pivot = Offset.Zero) {
+                    scale(s, pivot = Offset.Zero) {
+                        drawPetal(path, color, petal.score, selected, palette.ink, rIn)
+                    }
+                }
             }
-
-            petals.forEachIndexed { i, petal ->
-                val angle = startAngle + i * angleStep
-                val animatedLevel = petal.level * bloomProgress * effectiveScale
-                val petalLength = centerRadius + (maxRadius - centerRadius) * animatedLevel.coerceIn(0.2f, 1.1f)
-                // Place emoji midway through the outer part of the petal
-                val iconDist = (centerRadius + petalLength) * 0.52f
-                val iconX = cx + iconDist * cos(angle)
-                val iconY = cy + iconDist * sin(angle) + (textPaint.textSize * 0.35f)
-
-                drawContext.canvas.nativeCanvas.drawText(
-                    petal.iconEmoji,
-                    iconX,
-                    iconY,
-                    textPaint
-                )
-            }
-
-            // 3. Draw Center Circle (Happy face & warm focal point)
-            drawCircle(
-                color = WarmCream,
-                radius = centerRadius,
-                center = Offset(cx, cy),
-                style = Fill
-            )
-            drawCircle(
-                color = WarmCard,
-                radius = centerRadius * 0.92f,
-                center = Offset(cx, cy),
-                style = Fill
-            )
-            drawCircle(
-                color = Color(0x22292521),
-                radius = centerRadius,
-                center = Offset(cx, cy),
-                style = Stroke(width = 2.dp.toPx())
-            )
-
-            // Draw center face emoji
-            val centerEmojiPaint = Paint().apply {
-                isAntiAlias = true
-                textAlign = Paint.Align.CENTER
-                textSize = 34.sp.toPx()
-            }
-            drawContext.canvas.nativeCanvas.drawText(
-                flowerState.centerMoodEmoji,
-                cx,
-                cy + (centerEmojiPaint.textSize * 0.35f),
-                centerEmojiPaint
-            )
         }
+
+        // Center face
+        val rc = r * 0.25f * (1f + if (motion) 0.03f * sin(p * 2f) else 0f) *
+            overshoot((bloomValue * 1.2f).coerceIn(0f, 1f))
+        translate(c.x - rc, c.y - rc) {
+            drawPath(blobPath(rc * 2, rc * 2, 11, 0.07f, if (motion) p else 0f), FaceYellow)
+        }
+        drawFace(c, rc, smile.value, if (motion) blinkClock.value else 0f)
     }
 }
 
-/**
- * Draws an organic, rounded soft petal extending from the center out along `angle`.
- */
-private fun DrawScope.drawPetal(
-    cx: Float,
-    cy: Float,
-    angle: Float,
-    centerRadius: Float,
-    outerRadius: Float,
-    spreadAngle: Float,
-    color: Color
+private fun petalPath(rIn: Float, len: Float, halfW: Float, tipDx: Float): Path = Path().apply {
+    moveTo(0f, -rIn)
+    cubicTo(halfW * 1.35f, -rIn - len * 0.18f, halfW * 1.1f + tipDx, -rIn - len * 0.86f, tipDx, -rIn - len)
+    cubicTo(-halfW * 1.1f + tipDx, -rIn - len * 0.86f, -halfW * 1.35f, -rIn - len * 0.18f, 0f, -rIn)
+    close()
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPetal(
+    path: Path,
+    color: Color,
+    score: Int,
+    selected: Boolean,
+    ink: Color,
+    rIn: Float
 ) {
-    val cosA = cos(angle)
-    val sinA = sin(angle)
+    val fillAlpha = if (score == 0) 0.08f else 0.14f + 0.13f * score
+    drawPath(path, color.copy(alpha = fillAlpha))
 
-    // Base left and right on the inner circle
-    val leftAngle = angle - spreadAngle
-    val rightAngle = angle + spreadAngle
-
-    val baseLeftX = cx + centerRadius * cos(leftAngle)
-    val baseLeftY = cy + centerRadius * sin(leftAngle)
-    val baseRightX = cx + centerRadius * cos(rightAngle)
-    val baseRightY = cy + centerRadius * sin(rightAngle)
-
-    // Outer tip
-    val tipX = cx + outerRadius * cosA
-    val tipY = cy + outerRadius * sinA
-
-    // Control points for smooth bezier teardrop/petal shape
-    val midDist = (centerRadius + outerRadius) * 0.65f
-    val ctrlLeftX = cx + midDist * cos(angle - spreadAngle * 1.15f)
-    val ctrlLeftY = cy + midDist * sin(angle - spreadAngle * 1.15f)
-
-    val ctrlRightX = cx + midDist * cos(angle + spreadAngle * 1.15f)
-    val ctrlRightY = cy + midDist * sin(angle + spreadAngle * 1.15f)
-
-    // Tip rounded control points
-    val tipCtrlDist = outerRadius * 0.95f
-    val tipCtrlLeftX = cx + tipCtrlDist * cos(angle - spreadAngle * 0.45f)
-    val tipCtrlLeftY = cy + tipCtrlDist * sin(angle - spreadAngle * 0.45f)
-
-    val tipCtrlRightX = cx + tipCtrlDist * cos(angle + spreadAngle * 0.45f)
-    val tipCtrlRightY = cy + tipCtrlDist * sin(angle + spreadAngle * 0.45f)
-
-    val path = Path().apply {
-        moveTo(baseLeftX, baseLeftY)
-        cubicTo(ctrlLeftX, ctrlLeftY, tipCtrlLeftX, tipCtrlLeftY, tipX, tipY)
-        cubicTo(tipCtrlRightX, tipCtrlRightY, ctrlRightX, ctrlRightY, baseRightX, baseRightY)
-        close()
+    // Contour lines: one per point of score, nested toward the base.
+    for (k in 1..score) {
+        val f = k / 5f
+        scale(f, pivot = Offset(0f, -rIn)) {
+            drawPath(
+                path,
+                color.copy(alpha = 0.85f),
+                style = Stroke(width = 1.5.dp.toPx() / f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            )
+        }
     }
 
-    // Solid pastel fill
-    drawPath(path = path, color = color, style = Fill)
-
-    // Subtle soft outline for depth
+    val outlineColor = when {
+        selected -> ink
+        score > 0 -> color
+        else -> color.copy(alpha = 0.5f)
+    }
+    val width = (if (selected) 2.6f else 1.8f) * density
     drawPath(
-        path = path,
-        color = Color(0x18000000),
-        style = Stroke(width = 1.5.dp.toPx())
+        path,
+        outlineColor,
+        style = Stroke(
+            width = width,
+            cap = StrokeCap.Round,
+            join = StrokeJoin.Round,
+            pathEffect = if (score == 0) PathEffect.dashPathEffect(floatArrayOf(10f * density, 9f * density)) else null
+        )
     )
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFace(
+    c: Offset,
+    rc: Float,
+    smile: Float,
+    blinkT: Float
+) {
+    // Blink: eyes squash for a moment near the end of each cycle.
+    val blink = if (blinkT > 0.93f) 1f - sin((blinkT - 0.93f) / 0.07f * PI.toFloat()) * 0.9f else 1f
+    val rx = rc * 0.09f
+    val ry = rc * 0.12f * blink
+    for (side in listOf(-1f, 1f)) {
+        val ex = c.x + side * rc * 0.36f
+        val ey = c.y - rc * 0.1f
+        drawOval(FaceInk, Offset(ex - rx, ey - ry), Size(rx * 2, ry * 2))
+        drawCircle(Color(0xFFF28BA8).copy(alpha = 0.45f), rc * 0.13f, Offset(c.x + side * rc * 0.62f, c.y + rc * 0.2f))
+    }
+    val mouth = Path().apply {
+        moveTo(c.x - rc * 0.32f, c.y + rc * 0.2f)
+        quadraticBezierTo(c.x, c.y + rc * 0.2f + smile * rc * 0.5f, c.x + rc * 0.32f, c.y + rc * 0.2f)
+    }
+    drawPath(mouth, FaceInk, style = Stroke(width = rc * 0.09f, cap = StrokeCap.Round))
 }

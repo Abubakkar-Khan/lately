@@ -1,18 +1,22 @@
 package com.lately.app.data.local
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
-import androidx.room.Update
 import com.lately.app.data.model.AreaCheckInEntity
 import com.lately.app.data.model.DailyCheckInEntity
-import com.lately.app.data.model.GoalEntity
 import com.lately.app.data.model.LifeAreaEntity
 import com.lately.app.data.model.UserEntity
 import kotlinx.coroutines.flow.Flow
+
+/** One area's score on one day. */
+data class DayAreaScore(
+    val dateString: String,
+    val areaId: String,
+    val score: Int
+)
 
 @Dao
 interface UserDao {
@@ -24,85 +28,77 @@ interface UserDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertOrUpdate(user: UserEntity)
+
+    @Query("DELETE FROM users")
+    suspend fun deleteAll()
 }
 
 @Dao
 interface LifeAreaDao {
     @Query("SELECT * FROM life_areas ORDER BY displayOrder ASC")
-    fun getAllAreasFlow(): Flow<List<LifeAreaEntity>>
+    fun getAllFlow(): Flow<List<LifeAreaEntity>>
 
-    @Query("SELECT * FROM life_areas WHERE isSelected = 1 ORDER BY displayOrder ASC")
-    fun getSelectedAreasFlow(): Flow<List<LifeAreaEntity>>
-
-    @Query("SELECT * FROM life_areas WHERE isSelected = 1 ORDER BY displayOrder ASC")
-    suspend fun getSelectedAreas(): List<LifeAreaEntity>
-
-    @Query("SELECT * FROM life_areas WHERE id = :areaId LIMIT 1")
-    suspend fun getAreaById(areaId: String): LifeAreaEntity?
+    @Query("SELECT * FROM life_areas ORDER BY displayOrder ASC")
+    suspend fun getAll(): List<LifeAreaEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(areas: List<LifeAreaEntity>)
 
-    @Query("UPDATE life_areas SET isSelected = :isSelected WHERE id = :areaId")
-    suspend fun updateSelection(areaId: String, isSelected: Boolean)
+    @Query("SELECT COALESCE(MAX(displayOrder), -1) FROM life_areas")
+    suspend fun maxOrder(): Int
+
+    @Query("DELETE FROM life_areas WHERE id = :areaId")
+    suspend fun delete(areaId: String)
+
+    @Query("DELETE FROM life_areas")
+    suspend fun deleteAll()
 }
 
 @Dao
-interface CheckInDao {
+abstract class CheckInDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertDailyCheckIn(checkIn: DailyCheckInEntity): Long
+    abstract suspend fun insertDaily(checkIn: DailyCheckInEntity): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAreaCheckIns(areaCheckIns: List<AreaCheckInEntity>)
+    abstract suspend fun insertAreaCheckIns(items: List<AreaCheckInEntity>)
 
     @Query("SELECT * FROM daily_checkins WHERE dateString = :dateString LIMIT 1")
-    fun getCheckInByDateFlow(dateString: String): Flow<DailyCheckInEntity?>
+    abstract suspend fun getByDate(dateString: String): DailyCheckInEntity?
 
-    @Query("SELECT * FROM daily_checkins WHERE dateString = :dateString LIMIT 1")
-    suspend fun getCheckInByDate(dateString: String): DailyCheckInEntity?
+    @Query("DELETE FROM daily_checkins WHERE dateString = :dateString")
+    abstract suspend fun deleteByDate(dateString: String)
 
-    @Query("SELECT * FROM daily_checkins ORDER BY dateString DESC LIMIT :limit")
-    fun getRecentCheckInsFlow(limit: Int): Flow<List<DailyCheckInEntity>>
+    @Query(
+        "SELECT d.dateString AS dateString, a.areaId AS areaId, a.score AS score " +
+            "FROM area_checkins a INNER JOIN daily_checkins d ON a.checkInId = d.id " +
+            "WHERE d.dateString >= :start AND d.dateString <= :end"
+    )
+    abstract fun scoresBetweenFlow(start: String, end: String): Flow<List<DayAreaScore>>
 
-    @Query("SELECT * FROM daily_checkins WHERE dateString >= :startDate AND dateString <= :endDate ORDER BY dateString ASC")
-    fun getCheckInsBetweenFlow(startDate: String, endDate: String): Flow<List<DailyCheckInEntity>>
+    @Query(
+        "SELECT d.dateString AS dateString, a.areaId AS areaId, a.score AS score " +
+            "FROM area_checkins a INNER JOIN daily_checkins d ON a.checkInId = d.id " +
+            "WHERE d.dateString = :date"
+    )
+    abstract suspend fun scoresOn(date: String): List<DayAreaScore>
 
-    @Query("SELECT * FROM daily_checkins WHERE dateString >= :startDate AND dateString <= :endDate ORDER BY dateString ASC")
-    suspend fun getCheckInsBetween(startDate: String, endDate: String): List<DailyCheckInEntity>
-
-    @Query("SELECT * FROM area_checkins WHERE checkInId = :checkInId")
-    suspend fun getAreaCheckInsForCheckIn(checkInId: Long): List<AreaCheckInEntity>
-
-    @Query("SELECT * FROM area_checkins WHERE checkInId = :checkInId")
-    fun getAreaCheckInsForCheckInFlow(checkInId: Long): Flow<List<AreaCheckInEntity>>
-
-    @Query("SELECT * FROM area_checkins WHERE areaId = :areaId")
-    suspend fun getAllCheckInsForArea(areaId: String): List<AreaCheckInEntity>
+    @Query("SELECT * FROM daily_checkins WHERE note != '' ORDER BY dateString DESC LIMIT :limit")
+    abstract fun recentNotesFlow(limit: Int): Flow<List<DailyCheckInEntity>>
 
     @Query("DELETE FROM daily_checkins")
-    suspend fun deleteAllCheckIns()
+    abstract suspend fun deleteAll()
 
-    @Query("DELETE FROM area_checkins")
-    suspend fun deleteAllAreaCheckIns()
-}
-
-@Dao
-interface GoalDao {
-    @Query("SELECT * FROM goals WHERE areaId = :areaId")
-    fun getGoalsForAreaFlow(areaId: String): Flow<List<GoalEntity>>
-
-    @Query("SELECT * FROM goals WHERE areaId = :areaId")
-    suspend fun getGoalsForArea(areaId: String): List<GoalEntity>
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertGoal(goal: GoalEntity): Long
-
-    @Update
-    suspend fun updateGoal(goal: GoalEntity)
-
-    @Delete
-    suspend fun deleteGoal(goal: GoalEntity)
-
-    @Query("DELETE FROM goals")
-    suspend fun deleteAllGoals()
+    /** Replaces today's check-in (if any) with the new scores and note. */
+    @Transaction
+    open suspend fun replaceCheckIn(
+        dateString: String,
+        note: String,
+        scores: Map<String, Int>
+    ) {
+        deleteByDate(dateString)
+        val id = insertDaily(DailyCheckInEntity(dateString = dateString, note = note))
+        insertAreaCheckIns(scores.map { (areaId, score) ->
+            AreaCheckInEntity(checkInId = id, areaId = areaId, score = score)
+        })
+    }
 }

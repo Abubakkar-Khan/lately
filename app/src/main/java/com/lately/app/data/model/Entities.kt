@@ -5,21 +5,23 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+/** The single local profile. Everything lives on this device. */
 @Entity(tableName = "users")
 data class UserEntity(
     @PrimaryKey val id: Long = 1,
     val name: String,
     val isOnboarded: Boolean = false,
-    val reminderPeriod: String = "NONE" // NONE, MORNING, AFTERNOON, EVENING
+    val reminderPeriod: String = "NONE", // NONE, MORNING, AFTERNOON, EVENING
+    val themeMode: String = "DARK" // DARK, DUSK, LIGHT
 )
 
+/** A part of life the person chooses to track (work, health, faith, ...). */
 @Entity(tableName = "life_areas")
 data class LifeAreaEntity(
     @PrimaryKey val id: String,
     val name: String,
-    val iconEmoji: String,
+    val iconKey: String,
     val hexColor: String,
-    val isSelected: Boolean = true,
     val displayOrder: Int = 0
 )
 
@@ -29,12 +31,12 @@ data class LifeAreaEntity(
 )
 data class DailyCheckInEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val dateString: String, // Format: YYYY-MM-DD
+    val dateString: String, // YYYY-MM-DD
     val timestamp: Long = System.currentTimeMillis(),
-    val overallMood: Int, // 1=Not great, 2=Rough, 3=Okay, 4=Good, 5=Great
-    val reflectionNote: String = ""
+    val note: String = ""
 )
 
+/** How much time and energy the person gave an area, scored 1..5 by them. */
 @Entity(
     tableName = "area_checkins",
     foreignKeys = [
@@ -61,25 +63,5 @@ data class AreaCheckInEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val checkInId: Long,
     val areaId: String,
-    val feeling: Int // 1=Not great, 2=Okay, 3=Good, 4=Great
-)
-
-@Entity(
-    tableName = "goals",
-    foreignKeys = [
-        ForeignKey(
-            entity = LifeAreaEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["areaId"],
-            onDelete = ForeignKey.CASCADE
-        )
-    ],
-    indices = [Index(value = ["areaId"])]
-)
-data class GoalEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val areaId: String,
-    val what: String,
-    val howOften: String,
-    val isDone: Boolean = false
+    val score: Int
 )

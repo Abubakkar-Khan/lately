@@ -2,63 +2,62 @@ package com.lately.app.ui.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.lately.app.data.model.UserEntity
 import com.lately.app.data.repository.LatelyRepository
-import com.lately.app.domain.model.CategoryWeeklyData
-import com.lately.app.domain.model.FlowerState
+import com.lately.app.domain.Insights
+import com.lately.app.domain.model.AreaWeek
+import com.lately.app.domain.model.PetalData
+import com.lately.app.domain.model.WeekDot
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
-import java.time.LocalTime
+import java.time.LocalDate
 
-class TodayViewModel(private val repository: LatelyRepository) : ViewModel() {
+data class TodayUi(
+    val petals: List<PetalData>,
+    val faceAverage: Float?,
+    val checkedInToday: Boolean,
+    val week: List<WeekDot>
+)
 
-    val user: StateFlow<UserEntity?> = repository.getUserFlow()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+@OptIn(ExperimentalCoroutinesApi::class)
+class TodayViewModel(repository: LatelyRepository) : ViewModel() {
 
-    val flowerState: StateFlow<FlowerState> = repository.getTodayFlowerStateFlow()
-        .stateIn(
-            viewModelScope,
-            SharingStarted.Eagerly,
-            FlowerState(emptyList(), "😊", "How are things lately?", "Pause and check in.", false)
+    private val today = MutableStateFlow(LocalDate.now())
+    private val selectedAreaId = MutableStateFlow<String?>(null)
+
+    private val areas = repository.areasFlow()
+    private val rows = today.flatMapLatest { d -> repository.scoresBetween(d.minusDays(6), d) }
+
+    /** Null until the first emission, so the screen can show a loading state. */
+    val ui: StateFlow<TodayUi?> = combine(areas, rows, today) { areaList, scoreRows, date ->
+        val todayScores = Insights.scoresOn(scoreRows, date)
+        TodayUi(
+            petals = areaList.map { PetalData(it, todayScores[it.id] ?: 0) },
+            faceAverage = Insights.overall(todayScores.values),
+            checkedInToday = todayScores.isNotEmpty(),
+            week = Insights.weekDots(scoreRows, date)
         )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val streakDays: StateFlow<Int> = repository.getStreakDaysThisWeek()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
-
-    private val _selectedCategoryData = MutableStateFlow<CategoryWeeklyData?>(null)
-    val selectedCategoryData: StateFlow<CategoryWeeklyData?> = _selectedCategoryData.asStateFlow()
-
-    fun selectCategory(areaId: String) {
-        viewModelScope.launch {
-            repository.getWeeklyDataForArea(areaId).collect { data ->
-                _selectedCategoryData.value = data
-            }
+    val selectedWeek: StateFlow<AreaWeek?> = combine(areas, rows, today, selectedAreaId) { areaList, scoreRows, date, id ->
+        areaList.firstOrNull { it.id == id }?.let { area ->
+            Insights.areaWeek(area, scoreRows.filter { it.areaId == area.id }, date)
         }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun refreshDate() {
+        today.value = LocalDate.now()
     }
 
-    fun dismissCategoryDetail() {
-        _selectedCategoryData.value = null
+    fun selectArea(id: String) {
+        selectedAreaId.value = id
     }
 
-    fun toggleGoal(goal: com.lately.app.data.model.GoalEntity) {
-        viewModelScope.launch {
-            repository.toggleGoal(goal)
-            // Refresh category detail
-            selectCategory(goal.areaId)
-        }
-    }
-
-    fun getGreeting(userName: String): String {
-        val hour = LocalTime.now().hour
-        val timeGreeting = when (hour) {
-            in 5..11 -> "Good morning"
-            in 12..16 -> "Good afternoon"
-            else -> "Good evening"
-        }
-        return "$timeGreeting, $userName ☀️"
+    fun dismissArea() {
+        selectedAreaId.value = null
     }
 }

@@ -1,37 +1,64 @@
 package com.lately.app.ui.theme
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
-// Neutral Base Colors
-val WarmCream = Color(0xFFF7F3EB)
-val WarmSurface = Color(0xFFFFFFFF)
-val WarmCard = Color(0xFFFBF8F2)
-val DarkText = Color(0xFF292521)
-val MutedText = Color(0xFF7C756B)
-val LightBorder = Color(0xFFE8E2D6)
-val SubtleGray = Color(0xFFECE7DC)
+/** Solid surfaces only. Three looks: Black, Dusk (muted dark) and Light. */
+@Immutable
+data class LatelyPalette(
+    val bg: Color,
+    val surface: Color,
+    val surfaceHigh: Color,
+    val ink: Color,
+    val inkSoft: Color,
+    val line: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val isDark: Boolean
+)
 
-// Solid Pastel Accents (Lately Signature)
-val PastelYellow = Color(0xFFFFD35A)  // Personal Growth
-val PastelPink = Color(0xFFF6A6B8)    // Relationships
-val PastelGreen = Color(0xFF9FBE78)   // Health
-val PastelBlue = Color(0xFF91A9D6)    // Work
-val PastelPurple = Color(0xFFB9A6DB)  // Learning
-val PastelOrange = Color(0xFFFF8A55)  // Rest / Family
-val PastelMint = Color(0xFFA8DADC)    // Peace
-val PastelLavender = Color(0xFFC7B9E5)// Rest
+val BlackPalette = LatelyPalette(
+    bg = Color(0xFF09090B),
+    surface = Color(0xFF141417),
+    surfaceHigh = Color(0xFF1F1F24),
+    ink = Color(0xFFF5F2EA),
+    inkSoft = Color(0xFFA09DA6),
+    line = Color(0xFF2B2B31),
+    accent = Color(0xFFD9F36B),
+    onAccent = Color(0xFF14160A),
+    isDark = true
+)
 
-// Mood Faces Colors
-val MoodVerySad = Color(0xFFE28B8B)
-val MoodSad = Color(0xFFEAA680)
-val MoodNeutral = Color(0xFFEBD27A)
-val MoodGood = Color(0xFFB1D885)
-val MoodGreat = Color(0xFF88C999)
+val DuskPalette = LatelyPalette(
+    bg = Color(0xFF17141D),
+    surface = Color(0xFF211D2A),
+    surfaceHigh = Color(0xFF2D2838),
+    ink = Color(0xFFEFE8F3),
+    inkSoft = Color(0xFFA9A1B8),
+    line = Color(0xFF3B3548),
+    accent = Color(0xFFF0BBA9),
+    onAccent = Color(0xFF2B1D18),
+    isDark = true
+)
 
-// Dark Theme Variants
-val DarkBackground = Color(0xFF1B1917)
-val DarkSurface = Color(0xFF272421)
-val DarkCard = Color(0xFF332F2B)
-val DarkBorder = Color(0xFF3F3B36)
-val LightText = Color(0xFFF7F3EB)
-val DarkMutedText = Color(0xFFA8A196)
+val LightPalette = LatelyPalette(
+    bg = Color(0xFFFBF6EE),
+    surface = Color(0xFFFFFFFF),
+    surfaceHigh = Color(0xFFF2EBDD),
+    ink = Color(0xFF1E1C21),
+    inkSoft = Color(0xFF6A656E),
+    line = Color(0xFFE7DECE),
+    accent = Color(0xFF2F5D3A),
+    onAccent = Color(0xFFFFFFFF),
+    isDark = false
+)
+
+/** The flower's face, the same in every theme. */
+val FaceYellow = Color(0xFFFFD166)
+val FaceInk = Color(0xFF2A2230)
+
+fun paletteFor(mode: String): LatelyPalette = when (mode) {
+    "LIGHT" -> LightPalette
+    "DUSK" -> DuskPalette
+    else -> BlackPalette
+}
