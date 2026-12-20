@@ -1,0 +1,103 @@
+package com.lately.app.data
+
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
+import com.lately.app.data.repository.LatelyRepository
+import com.lately.app.domain.Counts
+import com.lately.app.domain.Game
+import com.lately.app.domain.GameState
+import com.lately.app.domain.Milestones
+import com.lately.app.domain.Shop
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import java.time.LocalDate
+
+/**
+ * Ties the pure rules in [Game] to the database and the small settings store.
+ * Earned XP comes from history. Quest bonuses, spending and unlocks are kept in [AppPrefs].
+ */
+class GameEngine(private val repository: LatelyRepository, private val prefs: AppPrefs) {
+
+    /** Turn the whole game layer off from the shop screen; screens then hide the XP card. */
+    val enabled: Boolean get() = prefs.bool(ENABLED, true)
+    private val unlockAll: Boolean get() = prefs.bool(UNLOCK_ALL, false)
+
+    private val unlocked: Set<String>
+        get() = prefs.string(UNLOCKED, "").split(',').filter { it.isNotBlank() }.toSet()
+
+    /** True when the item is free, bought, or everything is unlocked. Reads state, so UI updates. */
+    fun isUnlocked(id: String): Boolean = Shop.price(id) == 0 || unlockAll || id in unlocked
+
+    private fun claimedToday(): Set<String> {
+        val today = LocalDate.now().toString()
+        return prefs.string(CLAIMED, "").split(',').filter { it.startsWith("$today:") }.map { it.substringAfter(':') }.toSet()
+    }
+
+    fun isClaimed(questId: String): Boolean = questId in claimedToday()
+
+    fun claim(quest: Game.Quest) {
+        if (!quest.done || isClaimed(quest.id)) return
+        val today = LocalDate.now().toString()
+        val kept = prefs.string(CLAIMED, "").split(',').filter { it.startsWith("$today:") }
+        prefs.set(CLAIMED, (kept + "$today:${quest.id}").joinToString(","))
+        prefs.set(QUEST_XP, prefs.int(QUEST_XP, 0) + quest.reward)
+    }
+
+    /** Spends Dew on [id]. Returns false when there is not enough. */
+    fun buy(id: String, dew: Int): Boolean {
+        val price = Shop.price(id)
+        if (price == 0 || isUnlocked(id)) return true
+        if (dew < price) return false
+        prefs.set(SPENT, prefs.int(SPENT, 0) + price)
+        prefs.set(UNLOCKED, (unlocked + id).joinToString(","))
+        return true
+    }
+
+    val state: Flow<GameState> = combine(
+        repository.daySummaries(),
+        repository.journalDates(),
+        repository.areasFlow(),
+        repository.countsFlow(),
+        snapshotFlow { prefs.snapshot() }
+    ) { days, journal, areas, counts, saved ->
+        val dates = days.map { LocalDate.parse(it.dateString) }.toSet()
+        val keepsakes = Milestones.earned(Counts(counts.checkIns, counts.journal, counts.moodsTried)).size
+        val questXp = saved[QUEST_XP]?.toIntOrNull() ?: 0
+        val spent = saved[SPENT]?.toIntOrNull() ?: 0
+        val xp = Game.earnedXp(days, journal.size, keepsakes) + questXp
+        val level = Game.levelFor(xp)
+        val today = LocalDate.now()
+        val todayRow = days.firstOrNull { it.dateString == today.toString() }
+        GameState(
+            totalXp = xp,
+            dew = (xp - spent).coerceAtLeast(0),
+            level = level,
+            title = Game.titleFor(level),
+            xpIntoLevel = xp - Game.xpAtLevel(level),
+            xpForNext = Game.xpAtLevel(level + 1) - Game.xpAtLevel(level),
+            streak = Game.currentStreak(dates, today),
+            bestStreak = Game.bestStreak(dates),
+            quests = Game.questsFor(today, todayRow, journal.count { it == today.toString() }, areas.size)
+        )
+    }.distinctUntilChanged()
+
+    /** The last level the person was congratulated for, so the pop-up shows once. */
+    var lastLevelSeen: Int
+        get() = prefs.int(LEVEL_SEEN, 0)
+        set(v) = prefs.set(LEVEL_SEEN, v)
+
+    companion object {
+        const val ENABLED = "gameOn"
+        const val UNLOCK_ALL = "unlockAll"
+        const val UNLOCKED = "unlocked"
+        const val CLAIMED = "claimed"
+        const val QUEST_XP = "questXp"
+        const val SPENT = "dewSpent"
+        const val LEVEL_SEEN = "levelSeen"
+    }
+}
+
+val LocalGame = staticCompositionLocalOf<GameEngine?> { null }

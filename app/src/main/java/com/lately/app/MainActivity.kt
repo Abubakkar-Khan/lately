@@ -40,7 +40,10 @@ class MainActivity : ComponentActivity() {
                 gradients = appPrefs.bool(com.lately.app.ui.theme.UiStyle.GRADIENT_KEY, false),
                 font = com.lately.app.ui.theme.AppFont.from(appPrefs.string(com.lately.app.ui.theme.AppFont.KEY, "NUNITO"))
             ) {
-                CompositionLocalProvider(com.lately.app.data.LocalAppPrefs provides (application as LatelyApplication).prefs) {
+                CompositionLocalProvider(
+                    com.lately.app.data.LocalAppPrefs provides (application as LatelyApplication).prefs,
+                    com.lately.app.data.LocalGame provides (application as LatelyApplication).game
+                ) {
                     LatelyNavHost(repository = repository, session = session, initialTheme = cachedTheme)
                 }
             }

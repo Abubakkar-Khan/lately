@@ -26,6 +26,14 @@ data class DayMood(
     val moodStrength: Int
 )
 
+/** What one check-in contained, for working out XP. */
+data class DaySummary(
+    val dateString: String,
+    val hasMood: Boolean,
+    val hasNote: Boolean,
+    val areas: Int
+)
+
 @Dao
 interface UserDao {
     @Query("SELECT * FROM users WHERE id = 1 LIMIT 1")
@@ -110,6 +118,13 @@ abstract class CheckInDao {
 
     @Query("SELECT * FROM daily_checkins WHERE dateString >= :start AND dateString <= :end ORDER BY dateString ASC")
     abstract fun checkInsBetweenFlow(start: String, end: String): Flow<List<DailyCheckInEntity>>
+
+    @Query(
+        "SELECT d.dateString AS dateString, (d.mood IS NOT NULL) AS hasMood, (d.note != '') AS hasNote, " +
+            "COUNT(a.id) AS areas FROM daily_checkins d LEFT JOIN area_checkins a ON a.checkInId = d.id " +
+            "GROUP BY d.id ORDER BY d.dateString ASC"
+    )
+    abstract fun daySummariesFlow(): Flow<List<DaySummary>>
 
     @Query("SELECT COUNT(*) FROM daily_checkins")
     abstract fun countFlow(): Flow<Int>

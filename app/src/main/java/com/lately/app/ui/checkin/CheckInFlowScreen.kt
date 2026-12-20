@@ -522,7 +522,7 @@ private fun DoneStep(
  * fall under gravity, then fade. Plays once.
  */
 @Composable
-private fun Confetti(tones: List<AreaTone>, modifier: Modifier = Modifier) {
+fun Confetti(tones: List<AreaTone>, modifier: Modifier = Modifier) {
     val motion = rememberMotionEnabled()
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {

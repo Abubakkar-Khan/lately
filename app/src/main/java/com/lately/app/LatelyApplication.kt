@@ -16,6 +16,9 @@ class LatelyApplication : Application() {
     lateinit var prefs: com.lately.app.data.AppPrefs
         private set
 
+    lateinit var game: com.lately.app.data.GameEngine
+        private set
+
     override fun onCreate() {
         super.onCreate()
         // Memories were removed; delete any photos they left behind.
@@ -23,6 +26,7 @@ class LatelyApplication : Application() {
         prefs = com.lately.app.data.AppPrefs(this)
         database = LatelyDatabase.getInstance(this)
         repository = LatelyRepository(database)
+        game = com.lately.app.data.GameEngine(repository, prefs)
         // Older versions used WorkManager for the single daily reminder; alarms replace it.
         androidx.work.WorkManager.getInstance(this).cancelUniqueWork("lately_daily_reminder_work")
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {

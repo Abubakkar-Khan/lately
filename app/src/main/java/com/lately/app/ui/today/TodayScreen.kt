@@ -273,7 +273,12 @@ fun TodayScreen(
 
             Spacer(Modifier.height(28.dp))
 
-            LatelyCard(Modifier.reveal(3), onClick = onOpenLately) {
+            com.lately.app.data.LocalGame.current?.let { game ->
+                GameCard(game, Modifier.reveal(3))
+                Spacer(Modifier.height(16.dp))
+            }
+
+            LatelyCard(Modifier.reveal(4), onClick = onOpenLately) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {

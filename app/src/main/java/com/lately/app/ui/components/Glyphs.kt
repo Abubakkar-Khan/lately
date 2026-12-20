@@ -257,6 +257,10 @@ private fun DrawScope.drawGlyph(key: String, color: Color, w: Float) {
             lineTo(5f, 6.5f); close()
         }, color, style = stroke)
 
+        "lock" -> drawPath(Path().apply {
+            moveTo(6.5f, 11f); lineTo(17.5f, 11f); lineTo(17.5f, 19.5f); lineTo(6.5f, 19.5f); close()
+            moveTo(8.8f, 11f); lineTo(8.8f, 8f); cubicTo(8.8f, 3.6f, 15.2f, 3.6f, 15.2f, 8f); lineTo(15.2f, 11f)
+        }, color, style = stroke)
         "textsize" -> {
             drawPath(Path().apply {
                 moveTo(3f, 19f); lineTo(8f, 6f); lineTo(13f, 19f)

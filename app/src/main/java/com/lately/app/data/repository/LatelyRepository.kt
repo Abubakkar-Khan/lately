@@ -136,6 +136,11 @@ class LatelyRepository(private val database: LatelyDatabase) {
 
     suspend fun totalCheckIns(): Int = checkInDao.count()
 
+    fun daySummaries(): Flow<List<com.lately.app.data.local.DaySummary>> = checkInDao.daySummariesFlow()
+
+    /** Dates of finished journal entries, for XP and quests. */
+    fun journalDates(): Flow<List<String>> = journalDao.entriesFlow().map { list -> list.filterNot { it.isDraft }.map { it.dateString } }
+
     // ---- Data ----------------------------------------------------------
 
     suspend fun clearCheckIns() = checkInDao.deleteAll()

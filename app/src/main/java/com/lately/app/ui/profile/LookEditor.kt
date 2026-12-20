@@ -74,7 +74,15 @@ fun LookEditor(
             PetalData(LifeAreaEntity("look$i", "", "leaf", hex, i), score)
         }
     }
+    val game = com.lately.app.data.LocalGame.current
+    var hint by remember { mutableStateOf<String?>(null) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        hint?.let { id ->
+            Text(
+                "That one costs ${com.lately.app.domain.Shop.price(id)} Dew. Earn Dew with check-ins and quests, then unlock it in the Blossom shop.",
+                style = MaterialTheme.typography.bodyMedium, color = palette.accent
+            )
+        }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             LatelyFlower(
                 petals = demo,
@@ -108,14 +116,14 @@ fun LookEditor(
         Group("Petal shape")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PetalShape.entries.forEach {
-                ChoicePill(it.label, look.shape == it, { onLook(look.copy(shape = it)) })
+                GatePill(game, "shape:${it.name}", it.label, look.shape == it, { hint = it }) { onLook(look.copy(shape = it)) }
             }
         }
 
         Group("Petal fill")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FillStyle.entries.forEach {
-                ChoicePill(it.label, look.fill == it, { onLook(look.copy(fill = it)) })
+                GatePill(game, "fill:${it.name}", it.label, look.fill == it, { hint = it }) { onLook(look.copy(fill = it)) }
             }
         }
 
@@ -127,10 +135,10 @@ fun LookEditor(
             var wheel by remember { mutableStateOf(false) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PetalScheme.entries.forEach {
-                    ChoicePill(it.label, scheme == it, {
+                    GatePill(game, "scheme:${it.name}", it.label, scheme == it, { hint = it }) {
                         prefs.set(PetalScheme.KEY, it.name)
                         if (it == PetalScheme.MONO) wheel = true
-                    })
+                    }
                 }
             }
             if (scheme == PetalScheme.MONO) {
@@ -152,7 +160,7 @@ fun LookEditor(
         Group("Extras")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Accessory.entries.forEach {
-                ChoicePill(it.label, look.accessory == it, { onLook(look.copy(accessory = it)) })
+                GatePill(game, "accessory:${it.name}", it.label, look.accessory == it, { hint = it }) { onLook(look.copy(accessory = it)) }
             }
         }
 
@@ -160,7 +168,12 @@ fun LookEditor(
         ThemeOptions.chunked(3).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { (mode, label) ->
-                    ThemeTile(label, mode, themeMode, accent, Modifier.weight(1f)) { onTheme(mode) }
+                    val themeId = "theme:$mode"
+                    val themeOpen = game?.isUnlocked(themeId) ?: true
+                    ThemeTile(
+                        if (themeOpen) label else "$label · ${com.lately.app.domain.Shop.price(themeId)}",
+                        mode, themeMode, accent, Modifier.weight(1f)
+                    ) { if (themeOpen) onTheme(mode) else hint = themeId }
                 }
             }
         }
@@ -203,7 +216,7 @@ fun LookEditor(
             val styleNow = com.lately.app.ui.theme.UiStyle.from(prefsS.string(com.lately.app.ui.theme.UiStyle.KEY, "FLAT"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 com.lately.app.ui.theme.UiStyle.entries.forEach {
-                    ChoicePill(it.label, styleNow == it, { prefsS.set(com.lately.app.ui.theme.UiStyle.KEY, it.name) })
+                    GatePill(game, "style:${it.name}", it.label, styleNow == it, { hint = it }) { prefsS.set(com.lately.app.ui.theme.UiStyle.KEY, it.name) }
                 }
                 ChoicePill(
                     "Gradients", prefsS.bool(com.lately.app.ui.theme.UiStyle.GRADIENT_KEY, false),
@@ -214,7 +227,7 @@ fun LookEditor(
             val fontNow = com.lately.app.ui.theme.AppFont.from(prefsS.string(com.lately.app.ui.theme.AppFont.KEY, "NUNITO"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 com.lately.app.ui.theme.AppFont.entries.forEach {
-                    ChoicePill(it.label, fontNow == it, { prefsS.set(com.lately.app.ui.theme.AppFont.KEY, it.name) })
+                    GatePill(game, "font:${it.name}", it.label, fontNow == it, { hint = it }) { prefsS.set(com.lately.app.ui.theme.AppFont.KEY, it.name) }
                 }
             }
         }
@@ -287,4 +300,19 @@ fun ThemeTile(
         }
         Text(label, style = MaterialTheme.typography.labelLarge, color = preview.ink, maxLines = 1)
     }
+}
+
+/** A choice that is locked until bought in the shop. Locked ones show their price and ask for a hint. */
+@Composable
+private fun GatePill(
+    game: com.lately.app.data.GameEngine?,
+    id: String,
+    label: String,
+    selected: Boolean,
+    onLocked: (String) -> Unit,
+    onPick: () -> Unit
+) {
+    val open = game?.isUnlocked(id) ?: true
+    if (open) ChoicePill(label, selected, onPick)
+    else ChoicePill("$label  ·  ${com.lately.app.domain.Shop.price(id)}", false, { onLocked(id) })
 }
