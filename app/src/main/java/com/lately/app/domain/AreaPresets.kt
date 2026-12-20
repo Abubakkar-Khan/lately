@@ -30,9 +30,8 @@ object AreaPresets {
 
     const val MAX_AREAS = 10
 
-    fun custom(name: String, iconKey: String, usedColors: Collection<String>): AreaDraft {
-        val color = palette.firstOrNull { it !in usedColors }
-            ?: palette[usedColors.size % palette.size]
+    fun custom(name: String, iconKey: String, usedColors: Collection<String>, color: String? = null): AreaDraft {
+        val color = color ?: ColorRules.pickFree(usedColors, palette)
         return AreaDraft(UUID.randomUUID().toString(), NameValidator.normalize(name), iconKey, color)
     }
 }
