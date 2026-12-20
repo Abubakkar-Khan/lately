@@ -50,7 +50,9 @@ import com.lately.app.ui.theme.FaceInk
 import com.lately.app.ui.theme.Lately
 import com.lately.app.ui.theme.Motion
 import com.lately.app.ui.theme.blobPath
+import com.lately.app.ui.theme.primaryTextOnOutline
 import com.lately.app.ui.theme.rememberMotionEnabled
+import com.lately.app.ui.theme.surfaceStyle
 import com.lately.app.ui.theme.tone
 import com.lately.app.domain.model.parseHexColor
 
@@ -77,7 +79,7 @@ fun LatelyButton(
     val content by animateColorAsState(
         when {
             !enabled -> palette.inkSoft
-            style == ButtonStyle.Primary -> palette.onAccent
+            style == ButtonStyle.Primary -> if (primaryTextOnOutline()) palette.accent else palette.onAccent
             else -> palette.ink
         }, Motion.color(), label = "buttonContent"
     )
@@ -85,7 +87,7 @@ fun LatelyButton(
         modifier = modifier
             .defaultMinSize(minHeight = 56.dp)
             .bouncy(enabled = enabled, onClick = onClick)
-            .background(container, ButtonShape)
+            .surfaceStyle(container, ButtonShape, raised = style == ButtonStyle.Primary && enabled)
             .padding(horizontal = 22.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
@@ -114,7 +116,7 @@ fun GlyphButton(
             .size(size.coerceAtLeast(48.dp))
             .semantics { this.contentDescription = contentDescription }
             .bouncy(onClick = onClick)
-            .background(container, CircleShape),
+            .surfaceStyle(container, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         GlyphIcon(glyph, tint, size = 22.dp, strokeWidth = 2.2f)
@@ -165,7 +167,7 @@ fun LatelyCard(
         modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.bouncy(pressScale = 0.98f, onClick = onClick) else Modifier)
-            .background(palette.surface, CardShape)
+            .surfaceStyle(palette.surface, CardShape)
             .padding(contentPadding)
     ) { content() }
 }

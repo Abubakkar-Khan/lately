@@ -197,6 +197,27 @@ fun LookEditor(
                 )
             }
         }
+        val prefsS = com.lately.app.data.LocalAppPrefs.current
+        if (prefsS != null) {
+            Group("Button and card style")
+            val styleNow = com.lately.app.ui.theme.UiStyle.from(prefsS.string(com.lately.app.ui.theme.UiStyle.KEY, "FLAT"))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.lately.app.ui.theme.UiStyle.entries.forEach {
+                    ChoicePill(it.label, styleNow == it, { prefsS.set(com.lately.app.ui.theme.UiStyle.KEY, it.name) })
+                }
+                ChoicePill(
+                    "Gradients", prefsS.bool(com.lately.app.ui.theme.UiStyle.GRADIENT_KEY, false),
+                    { prefsS.set(com.lately.app.ui.theme.UiStyle.GRADIENT_KEY, !prefsS.bool(com.lately.app.ui.theme.UiStyle.GRADIENT_KEY, false)) }
+                )
+            }
+            Group("Font")
+            val fontNow = com.lately.app.ui.theme.AppFont.from(prefsS.string(com.lately.app.ui.theme.AppFont.KEY, "NUNITO"))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.lately.app.ui.theme.AppFont.entries.forEach {
+                    ChoicePill(it.label, fontNow == it, { prefsS.set(com.lately.app.ui.theme.AppFont.KEY, it.name) })
+                }
+            }
+        }
         Group("Accent color")
         Text(
             "Buttons, highlights and the tab bar.",

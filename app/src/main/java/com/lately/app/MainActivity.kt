@@ -28,13 +28,17 @@ class MainActivity : ComponentActivity() {
             val themeMode = user?.themeMode ?: cachedTheme
             LaunchedEffect(user?.themeMode) { user?.themeMode?.let { prefs.edit().putString("theme", it).apply() } }
 
+            val appPrefs = (application as LatelyApplication).prefs
             LatelyTheme(
                 themeMode = themeMode,
                 accent = user?.accent ?: "AUTO",
                 textScale = user?.textScale ?: 1f,
                 reduceMotion = user?.reduceMotion ?: false,
                 haptics = user?.haptics ?: false,
-                look = user?.flowerLook() ?: FlowerLook.Default
+                look = user?.flowerLook() ?: FlowerLook.Default,
+                uiStyle = com.lately.app.ui.theme.UiStyle.from(appPrefs.string(com.lately.app.ui.theme.UiStyle.KEY, "FLAT")),
+                gradients = appPrefs.bool(com.lately.app.ui.theme.UiStyle.GRADIENT_KEY, false),
+                font = com.lately.app.ui.theme.AppFont.from(appPrefs.string(com.lately.app.ui.theme.AppFont.KEY, "NUNITO"))
             ) {
                 CompositionLocalProvider(com.lately.app.data.LocalAppPrefs provides (application as LatelyApplication).prefs) {
                     LatelyNavHost(repository = repository, session = session, initialTheme = cachedTheme)

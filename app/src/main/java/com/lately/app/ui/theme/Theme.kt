@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
@@ -35,6 +36,9 @@ fun LatelyTheme(
     reduceMotion: Boolean = false,
     haptics: Boolean = false,
     look: FlowerLook = FlowerLook.Default,
+    uiStyle: UiStyle = UiStyle.FLAT,
+    gradients: Boolean = false,
+    font: AppFont = AppFont.NUNITO,
     content: @Composable () -> Unit
 ) {
     val resolved = if (themeMode == "AUTO") (if (isSystemInDarkTheme()) "DARK" else "LIGHT") else themeMode
@@ -81,9 +85,11 @@ fun LatelyTheme(
         LocalReduceMotion provides reduceMotion,
         LocalHapticsEnabled provides haptics,
         LocalFlowerLook provides look,
+        LocalUiStyle provides uiStyle,
+        LocalGradients provides gradients,
         LocalDensity provides density
     ) {
-        MaterialTheme(colorScheme = colorScheme, typography = Typography) {
+        MaterialTheme(colorScheme = colorScheme, typography = remember(font) { typographyFor(font) }) {
             Surface(color = palette.bg, contentColor = palette.ink, content = content)
         }
     }
