@@ -1,72 +1,267 @@
 # Lately
 
-A little space for your big feelings. Lately is a private Android app for noticing how you feel and where your time and energy go. Everything stays on the phone. No account, no network.
+> A little space for your big feelings.
 
-Made by Abubakkar Khan, Areeb Khan and Abdul Wasay.
+Lately is a private Android app for noticing how you feel and where your time and energy go. You check in with a mood, give each part of your life a fill level, write a little, and watch **Blossom**, a small cat-faced flower with a lion's-mane ring of petals, react. Everything stays on the phone. There is no account, no network and no tracking.
 
-Kotlin, Jetpack Compose, Room, WorkManager.
+Made by **Abubakkar Khan**, **Areeb Khan** and **Abdul Wasay**.
 
-## What's in it
+Built with Kotlin, Jetpack Compose, Room and WorkManager.
 
-Swipe left and right between four pages, or tap the bar: **Today**, **Lately**, **Journal**, **You**. The round "+" starts a check-in or a journal entry.
+## Table of contents
 
-- **Blossom.** Your companion: a flower with a lion's-mane ring of petals. Its face is a small, simple cat by default, or a plain flower face if you prefer. Each life area is one mane petal, with small tufts between them. Petals never change size; color fills them to show how much time an area got, and they look good at any level.
-  - It mirrors your mood: face, ears, brows and cheeks change with the mood you pick.
-  - It is alive: ears twitch, whiskers wiggle, it blinks, yawns, looks where you tap, purrs when you hold its face, falls asleep late at night, and a soft mood glow and drifting sparkles surround it.
-  - **Spin** turns only the mane, face stays put, and lands on one area with a kind nudge. No points, no rewards.
-- **Today.** Blossom, a short warm line from Blossom, your mood, one button to check in, and the week at a glance.
-- **Check in.** Pick a mood (10 words, strength Gentle, Medium or Strong, optional context). A mood alone is a complete check-in. Optionally drag a petal to fill it for each part of life, then add a note.
-- **Lately.** Week, month, year or a custom range, moods, a month calendar of your days (tap a day to see it), per-area charts, notes, and gentle comparisons with the previous period. Set an optional aim for each area and see how you sit against it.
-- **Journal.** Write with or without a prompt; prompts adapt to your mood. Entries autosave as drafts while you type.
-- **You.** Look and Blossom (9 themes: Black, Dusk, Ocean, Forest, Berry, Light, Sand, Sky, Mint; 8 accent colors; face Flower or Cat; eye styles; 10 face colors; petal shapes Soft, Leaf, Heart, Mane, Daisy; petal fill Soft curve, Liquid flow or Bands; extras like crown, glasses, bow and sparkles), reminders (presets or an exact time, optional private notifications), your areas, privacy and data (export as JSON, clear check-ins or journal, start over), accessibility (text size, reduce motion, haptics) and about.
+1. [Features at a glance](#1-features-at-a-glance)
+2. [Install and run](#2-install-and-run)
+3. [How the app is built](#3-how-the-app-is-built)
+4. [Navigation and screens](#4-navigation-and-screens)
+5. [Data model and storage](#5-data-model-and-storage)
+6. [Blossom, the companion](#6-blossom-the-companion)
+7. [The check-in](#7-the-check-in)
+8. [Lately: insights, mood calendar and keepsakes](#8-lately-insights-mood-calendar-and-keepsakes)
+9. [Journal](#9-journal)
+10. [Settings and customization](#10-settings-and-customization)
+11. [Reminders](#11-reminders)
+12. [Privacy and your data](#12-privacy-and-your-data)
+13. [Design system and motion](#13-design-system-and-motion)
+14. [Accessibility](#14-accessibility)
+15. [Project layout](#15-project-layout)
+16. [Build, test and diagrams](#16-build-test-and-diagrams)
+17. [Status and known limits](#17-status-and-known-limits)
+18. [Credits](#18-credits)
 
-## Design notes
+---
 
-- Settings are saved one change at a time and the Look page updates on the tap itself, so quick taps never undo each other.
-- Flat: solid colors, no shadows or gloss. Depth comes from color blocks and spacing. Pressing a control shrinks it a touch.
-- No emoji. Every icon and face is drawn in code (`ui/components/Glyphs.kt`, `FaceDrawing.kt`).
-- Area colors are re-toned per theme (`AreaTone` in `ui/theme/Color.kt`).
-- All motion values live in `ui/theme/Motion.kt`. Animations are skipped when the system animation scale is 0 or Reduce motion is on.
-- All pages stay composed, so swiping is smooth and each keeps its place. Blossom blooms once per launch.
-- Blossom's shapes are built once per size and animated only through draw-time values, so ten petals stay smooth.
-- Font: Nunito, bundled in `res/font`. Haptics and sound are off by default.
+## 1. Features at a glance
 
-## Layout
+| Area | What it does |
+|---|---|
+| **Today** | A calm sky scene that follows the time of day and your mood. Blossom, a short warm line from Blossom, one button to check in, a **Spin** button, and your week at a glance. |
+| **Check in** | Pick one of 10 moods with a strength (Gentle, Medium, Strong) and optional context. A mood alone is a complete check-in. Optionally drag a petal per life area to fill it (1 to 5), then add a note. |
+| **Lately** | Week, Month, Year or Custom ranges, mood summary, per-area charts with gentle comparisons, your own aims per area, notes, a mood-calendar teaser and **keepsakes**. |
+| **Mood calendar** | Every day as a little face. Month view with a day sheet, and a Year view with 12 mini months. |
+| **Journal** | Write with or without a prompt (prompts adapt to your mood). Drafts autosave as you type. |
+| **You** | Look and Blossom (9 themes, 8 accents, face, petals, extras), reminders, your areas, privacy and data, accessibility, about. |
+| **Blossom** | Mirrors your mood. It blinks, yawns, twitches its ears, looks where you tap, purrs when held, sleeps late at night, stretches when you pull the page down, gets dizzy if you shake the phone, and spins its mane on request. |
+
+Swipe left and right between **Today, Lately, Journal and You**, or tap the bar. The round **+** starts a check-in or a journal entry.
+
+## 2. Install and run
+
+1. Build: `./gradlew assembleDebug` (the first build downloads Gradle 8.9 and the dependencies).
+2. The APK is `app/build/outputs/apk/debug/app-debug.apk`. Copy it to an Android 8.0 (API 26) or newer phone and open it.
+3. On first launch you pick a name, your areas, a look, a reminder (optional) and read a short privacy note. There is no sign-in.
+
+Requirements: JDK 17, Android SDK 35.
+
+## 3. How the app is built
+
+The app has four layers. UI never talks to the database directly; it goes through a ViewModel and the repository. Pure rules (ranges, calendar, moods, milestones) live in a domain layer with no Android dependencies, so they are unit-tested.
+
+![Architecture](docs/diagrams/architecture.png)
+
+| Layer | Package | Responsibility |
+|---|---|---|
+| UI | `ui/*` | Compose screens, the flower, themes, motion |
+| ViewModels | `ui/*/…ViewModel.kt` | Turn flows from the repository into screen state; hold no Android views |
+| Domain | `domain/` | `Insights`, `Mood`, `BlossomSays`, `Milestones`, `NameValidator`, area presets |
+| Data | `data/`, `reminder/` | Room entities and DAOs, `LatelyRepository`, WorkManager reminder |
+
+State flows one way: Room emits `Flow`s, the repository exposes them, ViewModels combine them with `stateIn(WhileSubscribed)`, screens `collectAsState`. Writes are `suspend` functions on the repository.
+
+## 4. Navigation and screens
+
+![Navigation](docs/diagrams/navigation.png)
+
+* **Pager.** Today, Lately, Journal and You are pages of one `HorizontalPager`. All four stay composed after launch (the neighbours first, the rest a moment later), so swiping is smooth, scroll positions are kept and Blossom blooms only once per launch. The tab bar's highlight follows your finger, because it reads the pager's offset while placing, not during composition.
+* **Pages over the tabs.** Check-in, Mood calendar, Journal edit and Journal view open full-screen over the tabs. They are kept as a small stack of strings (`Route.encode/decode`), saved across rotation. Each entry has a `#n` suffix so a second copy of the same page gets its own ViewModel.
+* **Back.** Overlays handle Back themselves. On a tab, Back returns to Today first. Hidden pages never answer Back (`LocalTabActive`).
+* **Session.** `Session.Loading / SignedOut / Ready(user)` decides between a blank frame, onboarding and the app. The last theme is cached in SharedPreferences so light themes do not flash dark at launch.
+
+## 5. Data model and storage
+
+![Data model](docs/diagrams/data-model.png)
+
+| Table | Notes |
+|---|---|
+| `users` | One row: the local profile and **every** setting (theme, accent, text scale, reduce motion, haptics, private notifications, reminder, face kind and style, petal shape and fill, accessory, face color). |
+| `life_areas` | Name, drawn icon key, color, order and an optional `goal` (0 means no aim). |
+| `daily_checkins` | One per day (unique date): note, optional mood, strength 1 to 3, context keys. Saving again the same day replaces it. |
+| `area_checkins` | The 1 to 5 score of an area on a day. Deleting an area or a check-in cascades. |
+| `journal_entries` | Body, optional prompt and mood, `isDraft`. |
+
+Photos and Memories were removed. The upgrade deletes the old table and any leftover photo folder.
+
+![Migrations](docs/diagrams/migrations.png)
+
+The database is version 5. Every step only adds columns or drops a table, so existing data is kept. Room exports its schema to `app/schemas/`, and each hand-written migration was compared with the generated `CREATE TABLE`. If Room ever rejects the file, the database is recreated instead of crashing.
+
+## 6. Blossom, the companion
+
+Blossom is drawn entirely in code (`ui/components/LatelyFlower.kt`, `FaceDrawing.kt`).
+
+**Structure.** One large mane petal per life area, small decorative tufts between them, and a face that never spins. A petal never changes size; how much time an area got fills it from the bottom. The empty part is a tinted vessel with an outline, so a half-full petal still looks finished.
+
+**Customization** (all free, all optional):
+
+| Option | Choices |
+|---|---|
+| Face | Flower (plain smile) or Cat (small round ears, tiny nose, "w" mouth) |
+| Eyes | Classic, Sparkle, Dots, Chill |
+| Face color | 10 colors |
+| Petal shape | Soft, Leaf, Heart, Mane, Daisy |
+| Petal fill | Soft curve, Liquid flow, Bands |
+| Extras | None, Sprout, Bow, Crown, Glasses, Shades, Sparkles |
+
+**Emotions.** Every mood is a `FaceExpression` of seven numbers (eye openness, mouth curve, grin, cheeks, brows, happy eyes, ears). Moving between moods blends the numbers with a soft spring, so the face morphs rather than jumps.
+
+| Mood | Eyes | Mouth | Ears |
+|---|---|---|---|
+| Happy | open, bright | wide smile | perked |
+| Calm | soft lids | gentle smile | relaxed |
+| Excited | wide, upturned | big grin | alert |
+| Sad | open, brows up | small downturn | drooped |
+| Tired | nearly closed | flat | flat back |
+| Anxious | wide, brows up | slight downturn | alert |
+| Frustrated | narrowed, brows down | downturn | pinned |
+| Focused | steady | flat | alert |
+| Grateful | happy arcs | smile | relaxed |
+| Not sure | open | flat | neutral |
+
+With no mood picked, the face comes from the average fill level and never frowns.
+
+**Liveliness.** Ears twitch, it blinks, yawns every so often, looks toward where you tap, purrs while you hold its face (with a soft haptic if haptics are on), sleeps with drifting "z" late at night, and bobs with the breath. Dots drift around it. Pulling the Today page past the top stretches it, shaking the phone makes it dizzy (spiral eyes), and saving a check-in makes it hop.
+
+**Spin.** The **Spin** button on Today turns only the mane. It lands on one area with a small pop of sparkles and a kind nudge such as "A little time for it today?". There are no points and no rewards.
+
+**Performance.** The petal shapes are built once per size (`drawWithCache`). Everything that moves is read at draw time from animated values, so per-frame work is only transforms and a few paths, with no recomposition.
+
+![How Blossom is drawn](docs/diagrams/blossom-frame.png)
+
+## 7. The check-in
+
+![Check-in sequence](docs/diagrams/checkin-sequence.png)
+
+1. **Mood** (optional). Ten drawn faces. Holding one pops it like a sticker. Picking one reveals strength and context chips. Blossom's face changes as you tap. **Save now** finishes right here.
+2. **Areas** (optional). One page per area with one big petal: drag it to fill it, or tap 1 to 5. The petal glides to the nearest step.
+3. **Note** (optional, 500 characters).
+4. **Saved.** Confetti in your petal colors, a milestone line when it applies, and Blossom hops on Today. The hundredth check-in is a small surprise: Blossom puts on a crown.
+
+A check-in is one transaction (`replaceCheckIn`): the old day, if any, is deleted and the new one inserted together.
+
+## 8. Lately: insights, mood calendar and keepsakes
+
+**Ranges.** `Insights.range` gives Week (7 days), Month (30 days), Year (12 months) or a custom range from a date picker. Charts group the range into **buckets**: days up to a month, weeks up to about four months, then months. `Insights.buckets` always tiles the range with no gaps (covered by unit tests).
+
+**Comparisons.** The same number of days directly before the range is loaded too. Insights are descriptive: the area with the biggest share, the quietest one, and the biggest change ("On the rise", "Shifting"). Nothing is scored or diagnosed.
+
+**Aims.** Tap a petal or an area to open its sheet, which shows the chart, a plain summary and an optional aim (1 to 5). The aim appears as a dashed line, with a note such as "Right around your aim of 3".
+
+**Mood calendar.** A dedicated page opened from Lately:
+
+* **Month:** a grid where each checked-in day is a little face in the mood's color (or a tinted day for a check-in without a mood), today ringed, and a "mostly calm this month" summary. Tap a day for its sheet: mood, strength, context, area scores and note.
+* **Year:** twelve mini months of colored dots. Tap one to open that month.
+
+**Keepsakes.** Warm notes for showing up, worked out from totals only (nothing extra is stored): first check-in, a week, a month, a hundred, first words, ten pages, five moods, all ten moods. They are collected, never ranked, and there are no streaks.
+
+**Blossom says.** `BlossomSays` picks one line for Today from the mood, the time of day and the week's balance, for example "That sounds heavy. I'm right here, no need to fix it."
+
+## 9. Journal
+
+* A list of entries and drafts, newest first.
+* A composer that **autosaves 700 ms after you stop typing**. A new entry stays a draft until Save; leaving with text keeps the draft, leaving empty removes it.
+* **Prompts** are shown as cards. If you tag a mood, prompts written for that mood come first (`promptsFor(mood)`).
+* A detail page with Edit and Delete (confirmed).
+
+## 10. Settings and customization
+
+All settings live on the `users` row and are saved by one function:
+
+![Settings save](docs/diagrams/settings-save.png)
+
+> Earlier, each tap in Look and Blossom fired several writes at once, and each read the old row before writing, so changes could overwrite each other. Now a whole look is one write, and `updateUser` runs behind a `Mutex`. The Look page also shows a change on the tap itself and keeps its own state while editing.
+
+| Page | Contents |
+|---|---|
+| Look and Blossom | Live preview, face, eyes, face color, petal shape and fill, extras, **9 themes** (Black, Dusk, Ocean, Forest, Berry, Light, Sand, Sky, Mint) and **8 accent colors** |
+| Reminders | Off, Morning, Afternoon, Evening or an exact time, plus private notifications |
+| Your areas | Add (name, drawn icon, auto color) or remove; up to 10 |
+| Privacy and data | Export as JSON, clear check-ins, clear journal, start over |
+| Accessibility | Text size, reduce motion, haptics |
+| About | Version, credits, a short "not a medical tool" note |
+
+## 11. Reminders
+
+`ReminderScheduler` schedules one daily `PeriodicWorkRequest` with an initial delay to the chosen time. Presets are 8:30, 13:30 and 20:30, or any time you pick. If notifications are not allowed the worker skips quietly. With **private notifications** on, the notification says only "Lately / Something is waiting for you" and hides its content on the lock screen. Start over cancels the reminder.
+
+## 12. Privacy and your data
+
+* Nothing is sent anywhere. The app has no internet permission and no analytics.
+* Export writes a readable JSON file to a location you choose (check-ins with moods, scores and notes, plus journal entries and area aims).
+* Clear and Start over delete data for good, after a confirmation.
+* Insights describe patterns in what you shared. They are never diagnostic, and the About page says so.
+
+## 13. Design system and motion
+
+* **Flat.** Solid colors, no shadows or gloss. Depth comes from color blocks and spacing. Pressing a control shrinks it slightly (`bouncy`).
+* **Themes.** Nine palettes, each with its own surfaces, ink and accent. Area colors are re-toned per theme (`AreaTone`) so petals sit right on dark and light backgrounds. A custom accent swaps in with text color chosen for contrast.
+* **Type.** Nunito, bundled. **Icons and faces** are drawn in code; there is no emoji and no icon font.
+* **Motion tokens** live in `ui/theme/Motion.kt`: slow-out entrances, quicker slow-in exits, a soft spring for sizes and positions, a jelly spring for presses and levels, a gentle "fill" spring for petals. Reveals stagger at most four items.
+* **Principles used on Blossom:** squash and stretch (poke, hop), anticipation (the dip before the hop), follow-through (levels settle), overlapping action (petals sway out of phase), arcs (petals unfurl on a rotation), slow in and out, secondary action (ears, blinks, drifting eyes).
+* **Sky scene.** Colors by time of day (dawn, day, dusk, night) pulled toward the page color so it stays soft in every theme; a small sun or moon, clouds, and weather by mood: rain when sad or tired, twinkles when happy, wind when tense, stars at night. It sits at the top and is never behind Blossom.
+* **No sound.** Haptics are optional and off by default.
+
+## 14. Accessibility
+
+* Touch targets are at least 48 dp.
+* Text size multiplies the system font scale; layouts that must stay compact (the tab bar) cap their growth.
+* Reduce motion (in the app, or the system animation scale at 0) turns off sway, sparkles, sky motion and the shake effect.
+* Selection never relies on color alone: selected moods also grow, chips change fill and text, calendar days have text descriptions.
+* Screen-reader labels and states on every control; charts and the flower announce their values.
+* Contrast: text on surfaces meets WCAG AA in the shipped themes. Colored text uses ink, not the area color, so yellow on white is avoided.
+
+## 15. Project layout
 
 ```
 app/src/main/java/com/lately/app
   data/       Room entities, DAOs, repository
-  domain/     Insights (ranges, calendar, comparisons), moods, prompts, Blossom's lines, validation
+  domain/     Insights, Mood and expressions, BlossomSays, Milestones, prompts, validation
   reminder/   WorkManager daily reminder
   ui/
-    theme/        palettes, area tones, type, motion, shapes, flower look
-    components/   flower, faces, glyphs, buttons, fields, charts, sheets
+    theme/        palettes, accents, area tones, type, motion, shapes, flower look
+    components/   flower, faces, sky scene, glyphs, buttons, fields, charts, sheets
     onboarding/   welcome, name, areas, look, reminder, privacy
     today/ checkin/ journal/ lately/ profile/ navigation/
-app/schemas/  exported Room schemas (database version 5, with real migrations from 2)
+app/schemas/       exported Room schemas (v3 to v5)
+docs/diagrams/     PlantUML sources and rendered images
 ```
 
-## Build
+## 16. Build, test and diagrams
 
 ```
 ./gradlew assembleDebug
 ./gradlew testDebugUnitTest
+./gradlew lintDebug
 ```
 
-JDK 17, Android SDK 35.
+Unit tests cover name validation, range arithmetic, bucket tiling, bucket averages and the keepsake rules.
 
-## Install
+The diagrams are PlantUML. Sources are in `docs/diagrams/*.puml` and share `_skin.iuml`. To re-render after an edit:
 
-1. Build it: `./gradlew assembleDebug` (the first build downloads Gradle 8.9 and the dependencies).
-2. The APK is at `app/build/outputs/apk/debug/app-debug.apk`. Copy it to an Android 8.0 (API 26) or newer phone and open it, allowing installs from your file manager if asked.
-3. On first launch you pick a name, your areas and a look. There is no sign-in.
+```
+java -jar plantuml.jar -tpng -charset UTF-8 docs/diagrams/*.puml
+```
 
-## Status
+They use PlantUML's built-in layout, so Graphviz is not needed.
 
-- Builds, lints clean, and the unit tests pass (date ranges, calendar, name rules).
-- Not yet tested on a physical device or emulator, so visuals, animation smoothness and the database upgrade path have only been checked by reading the code and the generated Room schema.
-- Not built: breathing exercise, app lock, photos (Memories was removed on purpose), cloud sync.
-## Credits
+## 17. Status and known limits
 
-- Made by Abubakkar Khan, Areeb Khan and Abdul Wasay.
-- Nunito by Vernon Adams, Cyreal and Jacques Le Bailly, SIL Open Font License 1.1 (https://github.com/googlefonts/nunito).
+* The app builds, lints clean and the unit tests pass.
+* It has **not yet been run on a physical device or emulator**, so visuals, animation smoothness, the shake and pull effects, and the database upgrade path have only been checked by reading the code and the generated Room schemas.
+* Not built: breathing exercise, app lock, photos, cloud sync.
+* The shake detector uses the accelerometer only while Today is visible.
+
+## 18. Credits
+
+* Made by **Abubakkar Khan**, **Areeb Khan** and **Abdul Wasay**.
+* Nunito by Vernon Adams, Cyreal and Jacques Le Bailly, SIL Open Font License 1.1 (https://github.com/googlefonts/nunito).
+* Diagrams made with [PlantUML](https://plantuml.com).

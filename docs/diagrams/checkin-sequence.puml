@@ -1,0 +1,26 @@
+﻿@startuml checkin-sequence
+!include _skin.iuml
+title Check-in: from tap to a happier Blossom
+actor Person
+participant "Check-in screen" as UI
+participant CheckInViewModel as VM
+participant LatelyRepository as Repo
+database Room as DB
+participant "Today + Blossom" as Today
+
+Person -> UI : picks a mood
+UI -> VM : pickMood()
+VM --> UI : state (Blossom face morphs)
+Person -> UI : drags petals (optional)
+UI -> VM : setScore()
+Person -> UI : Save
+UI -> VM : save()
+VM -> Repo : saveCheckIn(scores, note, mood, ...)
+Repo -> DB : replaceCheckIn (one transaction)
+DB --> Repo : ok
+VM -> Repo : totalCheckIns()
+Repo --> VM : n
+VM --> UI : Done step (milestone line, crown at 100)
+UI -> Today : closes, Blossom hops
+DB --> Today : Flow re-emits, petals fill
+@enduml

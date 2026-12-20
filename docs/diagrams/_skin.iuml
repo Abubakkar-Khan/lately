@@ -1,0 +1,14 @@
+﻿!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 14
+skinparam defaultFontName Arial
+skinparam ArrowColor #5A5A66
+skinparam ComponentBorderColor #7A7A88
+skinparam ComponentBackgroundColor #F4F1EA
+skinparam PackageBorderColor #B9B2A3
+skinparam NoteBackgroundColor #FFF6D6
+skinparam NoteBorderColor #E5C95C
+skinparam SequenceLifeLineBorderColor #9A9AA8
+skinparam ParticipantBackgroundColor #F4F1EA
+skinparam ParticipantBorderColor #7A7A88

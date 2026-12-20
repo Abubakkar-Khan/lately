@@ -12,11 +12,13 @@ enum class MainTab(val label: String, val glyph: String) {
 /** Full-screen pages that open over the tabs. Encoded as strings so they survive rotation. */
 sealed interface Route {
     data object CheckIn : Route
+    data object MoodCalendar : Route
     data class JournalEdit(val id: Long) : Route   // 0 = a new entry
     data class JournalView(val id: Long) : Route
 
     fun encode(): String = when (this) {
         CheckIn -> "checkin"
+        MoodCalendar -> "mood-calendar"
         is JournalEdit -> "journal-edit:$id"
         is JournalView -> "journal-view:$id"
     }
@@ -28,6 +30,7 @@ sealed interface Route {
             val id = key.substringAfter(':', "0").toLongOrNull() ?: 0L
             return when (key.substringBefore(':')) {
                 "checkin" -> CheckIn
+                "mood-calendar" -> MoodCalendar
                 "journal-edit" -> JournalEdit(id)
                 "journal-view" -> JournalView(id)
                 else -> null

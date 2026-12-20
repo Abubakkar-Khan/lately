@@ -160,7 +160,10 @@ private fun Hub(
         }
     }
 
-    Text("You", style = MaterialTheme.typography.displayMedium, modifier = Modifier.reveal(0))
+    Row(Modifier.reveal(0), verticalAlignment = Alignment.CenterVertically) {
+        Text("You", style = MaterialTheme.typography.displayMedium, modifier = Modifier.weight(1f))
+        com.lately.app.ui.components.PageBlossom(com.lately.app.domain.Mood.HAPPY.expression)
+    }
     Spacer(Modifier.height(20.dp))
 
     LatelyCard(Modifier.reveal(1)) {

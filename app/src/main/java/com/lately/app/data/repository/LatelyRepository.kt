@@ -12,7 +12,9 @@ import com.lately.app.domain.MoodContext
 import com.lately.app.domain.NameValidator
 import com.lately.app.domain.model.AreaDraft
 import com.lately.app.domain.model.Session
+import com.lately.app.domain.Counts
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.map
@@ -125,6 +127,14 @@ class LatelyRepository(private val database: LatelyDatabase) {
         journalDao.upsert(entry.copy(updatedAt = System.currentTimeMillis()))
 
     suspend fun deleteJournalEntry(id: Long) = journalDao.delete(id)
+
+    // ---- Keepsakes -----------------------------------------------------
+
+    fun countsFlow(): Flow<Counts> = combine(
+        checkInDao.countFlow(), journalDao.finishedCountFlow(), checkInDao.distinctMoodsFlow()
+    ) { checkIns, journal, moods -> Counts(checkIns, journal, moods) }
+
+    suspend fun totalCheckIns(): Int = checkInDao.count()
 
     // ---- Data ----------------------------------------------------------
 

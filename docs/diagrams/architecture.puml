@@ -1,0 +1,65 @@
+﻿@startuml architecture
+!include _skin.iuml
+title Lately: layers and what talks to what
+
+package "UI (Jetpack Compose)" {
+  [Onboarding] as OB
+  [Today] as TD
+  [Lately + Mood calendar] as LT
+  [Journal] as JR
+  [You (settings)] as YU
+  [Check-in flow] as CI
+  [Blossom (flower)] as BL
+}
+package "ViewModels" {
+  [TodayViewModel] as TVM
+  [LatelyViewModel] as LVM
+  [MoodCalendarViewModel] as MVM
+  [JournalViewModel / Composer] as JVM
+  [ProfileViewModel] as PVM
+  [CheckInViewModel] as CVM
+}
+package "Domain (pure Kotlin)" {
+  [Insights\n(ranges, buckets, calendar)] as INS
+  [Mood, FaceExpression] as MOOD
+  [BlossomSays] as BS
+  [Milestones] as MS
+  [NameValidator] as NV
+}
+package "Data" {
+  [LatelyRepository] as REPO
+  database "Room (SQLite)\nversion 5" as DB
+  [ReminderScheduler\n(WorkManager)] as REM
+}
+
+OB --> REPO : createProfile
+TD --> TVM
+LT --> LVM
+LT --> MVM
+JR --> JVM
+YU --> PVM
+CI --> CVM
+TD ..> BL
+LT ..> BL
+CI ..> BL
+TVM --> REPO
+LVM --> REPO
+MVM --> REPO
+JVM --> REPO
+PVM --> REPO
+CVM --> REPO
+TVM --> INS
+LVM --> INS
+MVM --> INS
+TVM --> BS
+LVM --> MS
+CVM --> MS
+BL ..> MOOD
+REPO --> DB : Flow / suspend
+PVM --> REM : schedule
+
+note bottom of REPO
+  Everything stays on the phone.
+  No network, no account.
+end note
+@enduml

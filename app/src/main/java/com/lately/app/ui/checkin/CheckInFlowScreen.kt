@@ -46,7 +46,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import com.lately.app.ui.theme.rememberTick
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -64,6 +69,7 @@ import com.lately.app.data.model.LifeAreaEntity
 import com.lately.app.domain.FaceExpression
 import com.lately.app.domain.Insights
 import com.lately.app.domain.Mood
+import com.lately.app.domain.Milestones
 import com.lately.app.domain.MoodContext
 import com.lately.app.domain.Strength
 import com.lately.app.domain.model.PetalData
@@ -76,7 +82,9 @@ import com.lately.app.ui.components.LatelyFlower
 import com.lately.app.ui.components.MoodBadge
 import com.lately.app.ui.components.SegmentedPills
 import com.lately.app.ui.components.bouncy
+import com.lately.app.ui.theme.Accessory
 import com.lately.app.ui.theme.AreaTone
+import com.lately.app.ui.theme.LocalFlowerLook
 import com.lately.app.ui.theme.FaceInk
 import com.lately.app.ui.theme.FieldShape
 import com.lately.app.ui.theme.Lately
@@ -186,6 +194,7 @@ fun CheckInFlowScreen(
                         else -> DoneStep(
                             petals = state.areas.map { PetalData(it, state.scores[it.id] ?: 0) },
                             expression = state.mood?.expression ?: FaceExpression.fromAverage(Insights.overall(state.scores.values)),
+                            total = if (state.isNewDay) state.total else 0,
                             onDone = onClose
                         )
                     }
@@ -206,6 +215,15 @@ private fun MoodStep(
     onSaveNow: () -> Unit
 ) {
     val palette = Lately.palette
+    val tick = rememberTick()
+    // Holding a mood pops it up like a sticker.
+    var popped by remember { mutableStateOf<Mood?>(null) }
+    LaunchedEffect(popped) {
+        if (popped != null) {
+            delay(700)
+            popped = null
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         Column(
             Modifier
@@ -238,14 +256,18 @@ private fun MoodStep(
             ) {
                 Mood.entries.forEach { mood ->
                     val selected = state.mood == mood
+                    val pop by animateFloatAsState(if (popped == mood) 1.4f else 1f, Motion.jelly(), label = "stickerPop")
                     Column(
                         Modifier
                             .width(74.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.7f))
                             .semantics { this.selected = selected; contentDescription = mood.label }
-                            .bouncy(role = Role.RadioButton, pressScale = 0.92f) { onMood(mood) },
+                            .bouncy(
+                                role = Role.RadioButton, pressScale = 0.92f,
+                                onLongClick = { tick(); popped = mood; if (!selected) onMood(mood) }
+                            ) { onMood(mood) },
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        MoodBadge(mood, 62.dp, selected = selected)
+                        Box(Modifier.graphicsLayer { scaleX = pop; scaleY = pop }) { MoodBadge(mood, 62.dp, selected = selected) }
                         Spacer(Modifier.height(4.dp))
                         Text(
                             mood.label,
@@ -459,10 +481,14 @@ private fun NoteStep(
 private fun DoneStep(
     petals: List<PetalData>,
     expression: FaceExpression,
+    total: Int,
     onDone: () -> Unit
 ) {
     val palette = Lately.palette
     val bloomKey = remember { "done-${System.nanoTime()}" }
+    val milestone = remember(total) { Milestones.justReached(total) }
+    // The hundredth check-in is a small surprise: Blossom puts on a crown.
+    val look = LocalFlowerLook.current.let { if (total == Milestones.CROWN_AT) it.copy(accessory = Accessory.CROWN) else it }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.weight(0.6f))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -473,6 +499,7 @@ private fun DoneStep(
                 bloomKey = bloomKey,
                 celebrateKey = Unit,
                 hopOnAppear = true,
+                look = look,
                 modifier = Modifier.size(260.dp)
             )
         }
@@ -480,8 +507,8 @@ private fun DoneStep(
         Text("Saved!", style = MaterialTheme.typography.displayLarge, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Thanks for checking in with yourself.",
-            style = MaterialTheme.typography.bodyLarge, color = palette.inkSoft, textAlign = TextAlign.Center
+            milestone ?: "Thanks for checking in with yourself.",
+            style = MaterialTheme.typography.bodyLarge, color = if (milestone != null) palette.ink else palette.inkSoft, textAlign = TextAlign.Center
         )
         Spacer(Modifier.weight(1f))
         LatelyButton("Done", onDone, modifier = Modifier.fillMaxWidth())

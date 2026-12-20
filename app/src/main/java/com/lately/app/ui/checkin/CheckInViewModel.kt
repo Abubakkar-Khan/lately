@@ -25,7 +25,11 @@ data class CheckInState(
     val contexts: Set<MoodContext> = emptySet(),
     val step: Int = 0,
     val loaded: Boolean = false,
-    val saving: Boolean = false
+    val saving: Boolean = false,
+    /** How many check-ins exist after saving this one; drives the milestone line. */
+    val total: Int = 0,
+    /** False when this only updates a check-in that already existed today. */
+    val isNewDay: Boolean = true
 ) {
     val firstAreaStep: Int get() = 1
     val noteStep: Int get() = areas.size + 1
@@ -51,6 +55,7 @@ class CheckInViewModel(private val repository: LatelyRepository) : ViewModel() {
                     mood = Mood.fromKey(existing?.mood),
                     strength = existing?.moodStrength ?: 2,
                     contexts = MoodContext.parse(existing?.contexts.orEmpty()),
+                    isNewDay = existing == null,
                     loaded = true
                 )
             }
@@ -102,7 +107,8 @@ class CheckInViewModel(private val repository: LatelyRepository) : ViewModel() {
                 moodStrength = current.strength,
                 contexts = current.contexts
             )
-            _state.update { it.copy(saving = false, step = it.doneStep) }
+            val total = repository.totalCheckIns()
+            _state.update { it.copy(saving = false, step = it.doneStep, total = total) }
         }
     }
 

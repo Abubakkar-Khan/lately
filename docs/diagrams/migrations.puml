@@ -1,0 +1,15 @@
+﻿@startuml migrations
+!include _skin.iuml
+title Database versions
+rectangle "v2\nlife areas, check-ins" as v2
+rectangle "v3\n+ settings, moods,\njournal, memories" as v3
+rectangle "v4\n+ area aims, fill style\n- memories" as v4
+rectangle "v5\n+ face kind, accent" as v5
+v2 -> v3 : MIGRATION_2_3
+v3 -> v4 : MIGRATION_3_4
+v4 -> v5 : MIGRATION_4_5
+note bottom
+  Each step only adds columns or drops a table, so existing
+  data is kept. Schemas are exported to app/schemas.
+end note
+@enduml

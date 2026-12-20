@@ -1,0 +1,19 @@
+﻿@startuml blossom-frame
+!include _skin.iuml
+title How Blossom is drawn (per size, then per frame)
+start
+:Size or data changes;
+:Build shapes once (drawWithCache)\npetal paths, tuft paths, colors;
+repeat
+  :Read animated values at draw time\nbloom, sway, blink, yawn, spin, pull, level;
+  :Back ring: small tufts between petals;
+  :Front ring: one petal per area\nempty vessel + fill (soft / liquid / bands);
+  note right
+    The mane can spin.
+    The face never does.
+  end note
+  :Face: ears (cat), disc, eyes, brows,\ncheeks, nose and mouth;
+  :Extras: accessory, sleeping z, dizzy eyes,\nspin sparkles;
+repeat while (app visible)
+stop
+@enduml

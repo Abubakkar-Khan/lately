@@ -253,3 +253,14 @@ fun MoodBadge(
         MoodFace(mood.expression, Modifier.size(size * 0.78f), ink = if (selected) FaceInk else palette.ink)
     }
 }
+
+/** A small Blossom for page headers: it blinks, looks where you tap, and purrs if you hold it. */
+@Composable
+fun PageBlossom(expression: FaceExpression, modifier: Modifier = Modifier, size: Dp = 110.dp) {
+    LatelyFlower(
+        petals = emptyList(),
+        expression = expression,
+        ambient = false,
+        modifier = modifier.size(size)
+    )
+}

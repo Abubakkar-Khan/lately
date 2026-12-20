@@ -62,6 +62,7 @@ import com.lately.app.ui.components.GlyphButton
 import com.lately.app.ui.components.LatelyButton
 import com.lately.app.ui.components.LatelyCard
 import com.lately.app.ui.components.MoodBadge
+import com.lately.app.ui.components.PageBlossom
 import com.lately.app.ui.components.PageTopBar
 import com.lately.app.ui.components.bouncy
 import com.lately.app.ui.components.reveal
@@ -98,6 +99,7 @@ fun JournalScreen(
                     )
                 }
             }
+            PageBlossom(Mood.CALM.expression, size = 84.dp)
             GlyphButton("pencil", "Write a new entry", onNew, container = palette.accent, tint = palette.onAccent)
         }
         Spacer(Modifier.height(16.dp))

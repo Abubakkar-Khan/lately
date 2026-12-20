@@ -1,7 +1,9 @@
 package com.lately.app.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.Composable
@@ -26,10 +28,12 @@ import kotlinx.coroutines.delay
  * Click target for flat surfaces: it shrinks a touch under the finger, then springs back
  * past rest and settles. No shadows or depth, just scale.
  */
+@OptIn(ExperimentalFoundationApi::class)
 fun Modifier.bouncy(
     enabled: Boolean = true,
     role: Role = Role.Button,
     pressScale: Float = 0.96f,
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ): Modifier = composed {
     val source = remember { MutableInteractionSource() }
@@ -55,12 +59,15 @@ fun Modifier.bouncy(
             scaleX = s
             scaleY = s
         }
-        .clickable(
-            interactionSource = source,
-            indication = null,
-            enabled = enabled,
-            role = role,
-            onClick = onClick
+        .then(
+            if (onLongClick != null) {
+                Modifier.combinedClickable(
+                    interactionSource = source, indication = null, enabled = enabled, role = role,
+                    onClick = onClick, onLongClick = onLongClick
+                )
+            } else {
+                Modifier.clickable(interactionSource = source, indication = null, enabled = enabled, role = role, onClick = onClick)
+            }
         )
 }
 /** Fades, lifts and slightly un-shrinks content in. Only the first few items are staggered. */

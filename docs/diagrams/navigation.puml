@@ -1,0 +1,37 @@
+﻿@startuml navigation
+!include _skin.iuml
+title Navigation and screens
+
+[*] --> Loading
+Loading --> Welcome : no profile yet
+Loading --> Today : profile exists
+
+state "Onboarding (6 steps)" as Onboarding {
+  Welcome --> Name
+  Name --> Areas
+  Areas --> Look
+  Look --> Reminder
+  Reminder --> Privacy
+}
+Privacy --> Today : Plant my flower
+
+state "Swipe left and right, or tap the bar" as Pages {
+  Today --> Lately
+  Lately --> Journal
+  Journal --> You
+  You --> Journal
+  Journal --> Lately
+  Lately --> Today
+}
+
+Today --> CheckIn : Check in
+Today --> Lately : week card
+Pages --> QuickCreate : round + button
+QuickCreate --> CheckIn
+QuickCreate --> JournalEdit
+Lately --> MoodCalendar : Mood calendar card
+Journal --> JournalView : open an entry
+JournalView --> JournalEdit : Edit
+CheckIn --> Today : Saved, Blossom hops
+You --> Welcome : Start over
+@enduml

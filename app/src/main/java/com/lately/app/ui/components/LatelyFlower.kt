@@ -112,9 +112,10 @@ fun LatelyFlower(
     celebrateKey: Any? = null,
     hopOnAppear: Boolean = false,
     sleepy: Boolean = false,
-    glow: Color? = null,
     ambient: Boolean = true,
     spinKey: Int = 0,
+    dizzyKey: Int = 0,
+    pull: () -> Float = { 0f },
     onSpinResult: ((String) -> Unit)? = null,
     look: FlowerLook = LocalFlowerLook.current,
     onPetalClick: ((String) -> Unit)? = null
@@ -162,6 +163,8 @@ fun LatelyFlower(
     val hop = remember { Animatable(0f) }
     val spin = remember { Animatable(0f) }
     val gaze = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val dizzy = remember { Animatable(0f) }
+    val burst = remember { Animatable(0f) }
     val purring = remember { mutableStateOf(false) }
     val purr = animateFloatAsState(if (purring.value) 1f else 0f, if (motion) Motion.soft() else snap(), label = "purr")
     val gazeJob = remember { arrayOfNulls<Job>(1) }
@@ -196,6 +199,21 @@ fun LatelyFlower(
             spin.snapTo(target)
         }
         currentSpinResult.value?.invoke(list[k].area.id)
+        if (motion) {
+            // A little pop on landing: sparkles from the petal at the top, and a hop.
+            launch { burst.snapTo(0f); burst.animateTo(1f, tween(900, easing = Motion.EaseOut)) }
+            hop.animateTo(-0.25f, tween(120, easing = Motion.EaseInOut))
+            hop.animateTo(1f, tween(220, easing = Motion.EaseOut))
+            hop.animateTo(0f, Motion.jelly())
+        }
+    }
+    // Shaking the phone makes Blossom dizzy for a moment.
+    LaunchedEffect(dizzyKey) {
+        if (dizzyKey <= 0 || !motion) return@LaunchedEffect
+        dizzy.snapTo(1f)
+        currentAnims.value.forEach { a -> launch { a.wiggle.animateTo(0f, Motion.jelly(), initialVelocity = 14f) } }
+        launch { poke.animateTo(0f, Motion.jelly(), initialVelocity = 8f) }
+        dizzy.animateTo(0f, tween(2400, easing = LinearEasing))
     }
     LaunchedEffect(Unit) {
         snapshotFlow { floor(spin.value / (360f / max(currentPetals.value.size, 1))).toInt() }
@@ -214,7 +232,6 @@ fun LatelyFlower(
         0f, 1f, infiniteRepeatable(tween(14000, easing = LinearEasing), RepeatMode.Restart), label = "yawn"
     )
     val face = rememberAnimatedExpression(expression)
-    val glowColor = animateColorAsState(glow ?: Color.Transparent, Motion.color(), label = "glow")
 
     val tones = petals.map { palette.tone(it.color) }
     val description = buildString {
@@ -303,6 +320,9 @@ fun LatelyFlower(
                 val earInner = lerp(look.color.color, CheekPink, 0.6f)
 
                 onDrawBehind {
+                    // Pulling the page down stretches Blossom, like a cat after a nap.
+                    val pullV = pull().coerceIn(0f, 1f)
+                    withTransform({ scale(1f - 0.05f * pullV, 1f + 0.16f * pullV, Offset(c.x, c.y + r)) }) {
                     val b = bloom.value
                     val p = if (motion) sway.value else 0f
                     val hopV = hop.value
@@ -311,11 +331,6 @@ fun LatelyFlower(
                     val breathe = 1f + 0.012f * sin(p * 1.6f)
                     val bodyY = -max(hopV, 0f) * r * 0.1f
 
-                    // A soft mood glow behind everything.
-                    val g = glowColor.value
-                    if (g.alpha > 0.01f) {
-                        drawCircle(g.copy(alpha = g.alpha * 0.2f), r * 1.0f, Offset(c.x, c.y + bodyY))
-                    }
                     if (ambient && motion && tones.isNotEmpty()) drawAmbient(c, r, p, tones)
 
                     // Back ring: small tufts between the petals make the mane look full.
@@ -398,6 +413,9 @@ fun LatelyFlower(
                         drawAccessory(look.accessory, faceC, rc)
                     }
                     if (sleepy && motion) drawSleepZ(faceC, rc, p)
+                    if (dizzy.value > 0.02f) drawDizzyEyes(faceC, rc, dizzy.value, p)
+                    if (burst.value in 0.01f..0.99f) drawBurst(c, r, burst.value, tones)
+                    }
                 }
             }
     )
@@ -437,6 +455,39 @@ private fun DrawScope.drawSleepZ(face: Offset, rc: Float, p: Float) {
             z, FaceInk.copy(alpha = sin(f * PI.toFloat()) * 0.7f),
             style = Stroke(rc * 0.045f, cap = StrokeCap.Round, join = StrokeJoin.Round)
         )
+    }
+}
+
+/** Spiral eyes while dizzy. [amount] fades from 1 to 0. */
+private fun DrawScope.drawDizzyEyes(face: Offset, rc: Float, amount: Float, p: Float) {
+    for (side in listOf(-1f, 1f)) {
+        val center = Offset(face.x + side * rc * 0.38f, face.y - rc * 0.04f)
+        // Cover the normal eye, then draw a turning spiral on top.
+        drawCircle(Color.White.copy(alpha = amount), rc * 0.2f, center)
+        val spiral = Path()
+        val turns = 2.2f
+        val steps = 36
+        for (s in 0..steps) {
+            val f = s / steps.toFloat()
+            val ang = f * turns * TwoPi + p * 6f * side
+            val rad = rc * 0.17f * f
+            val x = center.x + cos(ang) * rad
+            val y = center.y + sin(ang) * rad
+            if (s == 0) spiral.moveTo(x, y) else spiral.lineTo(x, y)
+        }
+        drawPath(spiral, FaceInk.copy(alpha = amount), style = Stroke(rc * 0.045f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/** Sparkles flying out of the top petal after a spin lands. */
+private fun DrawScope.drawBurst(c: Offset, r: Float, t: Float, tones: List<AreaTone>) {
+    if (tones.isEmpty()) return
+    val origin = Offset(c.x, c.y - r * 0.92f)
+    for (i in 0 until 9) {
+        val ang = (-PI.toFloat() / 2f) + (i - 4) * 0.34f
+        val dist = r * (0.1f + 0.5f * t) * (0.7f + 0.3f * ((i * 7) % 5) / 4f)
+        val pos = Offset(origin.x + cos(ang) * dist, origin.y + sin(ang) * dist + r * 0.18f * t * t)
+        drawCircle(tones[i % tones.size].light.copy(alpha = 1f - t), r * 0.03f * (1f - 0.4f * t), pos)
     }
 }
 

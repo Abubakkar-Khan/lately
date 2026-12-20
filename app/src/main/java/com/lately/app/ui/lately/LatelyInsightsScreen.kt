@@ -9,7 +9,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.navigationBarsPadding
-import com.lately.app.ui.components.GlyphButton
+import com.lately.app.ui.components.GlyphIcon
+import com.lately.app.ui.components.PageBlossom
 import com.lately.app.ui.theme.tone
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -79,13 +80,13 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun LatelyInsightsScreen(viewModel: LatelyViewModel) {
+fun LatelyInsightsScreen(viewModel: LatelyViewModel, onOpenMoodCalendar: () -> Unit) {
     val palette = Lately.palette
     val ui by viewModel.ui.collectAsState()
     val detail by viewModel.selectedDetail.collectAsState()
     val firstCheckIn by viewModel.firstCheckIn.collectAsState()
-    val calendar by viewModel.calendar.collectAsState()
-    val dayDetail by viewModel.selectedDayDetail.collectAsState()
+    val weekMoods by viewModel.weekMoods.collectAsState()
+    val keepsakes by viewModel.keepsakes.collectAsState()
     var pickingCustom by rememberSaveable { mutableStateOf(false) }
 
     OnResume(viewModel::refreshDate)
@@ -98,7 +99,10 @@ fun LatelyInsightsScreen(viewModel: LatelyViewModel) {
             .padding(horizontal = 24.dp)
     ) {
         Spacer(Modifier.height(20.dp))
-        Text("Lately", style = MaterialTheme.typography.displayMedium, modifier = Modifier.reveal(0))
+        Row(Modifier.reveal(0), verticalAlignment = Alignment.CenterVertically) {
+            Text("Lately", style = MaterialTheme.typography.displayMedium, modifier = Modifier.weight(1f))
+            PageBlossom(com.lately.app.domain.Mood.FOCUSED.expression)
+        }
         val state = ui
         AnimatedContent(
             targetState = state?.rangeLabel.orEmpty() to (state?.checkInDays ?: 0),
@@ -190,11 +194,37 @@ fun LatelyInsightsScreen(viewModel: LatelyViewModel) {
                     }
                 }
             }
-            calendar?.let { cal ->
+            Spacer(Modifier.height(14.dp))
+            SectionLabel("Mood calendar", Modifier.padding(bottom = 12.dp))
+            LatelyCard(Modifier.reveal(4), onClick = onOpenMoodCalendar) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Every day as a little face", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        GlyphIcon("chevron", palette.inkSoft, size = 20.dp)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        weekMoods.forEach { mood ->
+                            if (mood != null) MoodBadge(mood, 38.dp, selected = true)
+                            else Box(Modifier.size(38.dp).background(palette.surfaceHigh, com.lately.app.ui.theme.BlobShape(seed = 3)))
+                        }
+                    }
+                }
+            }
+
+            if (keepsakes.isNotEmpty()) {
                 Spacer(Modifier.height(14.dp))
-                SectionLabel("Calendar", Modifier.padding(bottom = 12.dp))
-                LatelyCard(Modifier.reveal(4)) {
-                    MonthCalendar(cal, onShift = viewModel::shiftMonth, onSelect = viewModel::selectDay)
+                SectionLabel("Keepsakes", Modifier.padding(bottom = 12.dp))
+                keepsakes.forEachIndexed { index, k ->
+                    val tone = palette.tone(com.lately.app.domain.model.parseHexColor(k.hex))
+                    LatelyCard(Modifier.reveal(index).padding(bottom = 10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            GlyphBlob(k.glyph, tone.fill, 48.dp, seed = index + 11, alive = true)
+                            Column(Modifier.weight(1f)) {
+                                Text(k.title, style = MaterialTheme.typography.titleMedium)
+                                Text(k.note, style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft)
+                            }
+                        }
+                    }
                 }
             }
             if (state.rows.isNotEmpty()) {
@@ -230,7 +260,6 @@ fun LatelyInsightsScreen(viewModel: LatelyViewModel) {
     }
 
     detail?.let { d -> AreaDetailSheet(detail = d, onGoal = { viewModel.setGoal(d.area.id, it) }, onDismiss = viewModel::dismissArea) }
-    dayDetail?.let { DaySheet(it, onDismiss = viewModel::dismissDay) }
 
     if (pickingCustom) {
         CustomRangeDialog(
@@ -369,131 +398,6 @@ private fun MiniBars(buckets: List<BucketScore>, tone: AreaTone) {
                 if (b.score == null) palette.line else tone.fill,
                 Offset(x, size.height - h), Size(w, h), CornerRadius(w / 2f)
             )
-        }
-    }
-}
-
-@Composable
-private fun MonthCalendar(cal: CalendarUi, onShift: (Int) -> Unit, onSelect: (LocalDate) -> Unit) {
-    val palette = Lately.palette
-    val today = LocalDate.now()
-    val lead = cal.month.atDay(1).dayOfWeek.value - 1 // Monday first
-    val cells: List<com.lately.app.domain.model.CalendarDay?> = List(lead) { null } + cal.days
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton("back", "Previous month", { onShift(-1) })
-            Text(
-                cal.month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())),
-                style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f)
-            )
-            if (cal.canGoNext) GlyphButton("chevron", "Next month", { onShift(1) }) else Spacer(Modifier.size(48.dp))
-        }
-        Row(Modifier.fillMaxWidth()) {
-            listOf("M", "T", "W", "T", "F", "S", "S").forEach {
-                Text(it, style = MaterialTheme.typography.labelSmall, color = palette.inkSoft, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            }
-        }
-        cells.chunked(7).forEach { week ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (i in 0 until 7) {
-                    val day = week.getOrNull(i)
-                    Box(Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
-                        if (day != null) CalendarCell(day, isToday = day.date == today, onClick = { onSelect(day.date) })
-                    }
-                }
-            }
-        }
-        Text(
-            "Tap a colored day to see it. Colors are the mood you picked.",
-            style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft
-        )
-    }
-}
-
-@Composable
-private fun CalendarCell(day: com.lately.app.domain.model.CalendarDay, isToday: Boolean, onClick: () -> Unit) {
-    val palette = Lately.palette
-    val moodTone = day.mood?.let { palette.tone(com.lately.app.domain.model.parseHexColor(it.hex)) }
-    val fill = when {
-        moodTone != null -> moodTone.fill
-        day.average != null -> palette.accent.copy(alpha = 0.35f + 0.65f * ((day.average - 1f) / 4f))
-        day.checkedIn -> palette.accent.copy(alpha = 0.3f)
-        else -> palette.surfaceHigh
-    }
-    val ink = if (day.checkedIn) com.lately.app.ui.theme.FaceInk else palette.inkSoft
-    val label = day.date.format(DateTimeFormatter.ofPattern("MMMM d", Locale.getDefault())) +
-        (day.mood?.let { ", ${it.label}" } ?: if (day.checkedIn) ", checked in" else ", no check-in")
-    Box(
-        Modifier
-            .fillMaxSize()
-            .padding(2.dp)
-            .semantics { contentDescription = label }
-            .then(if (day.checkedIn) Modifier.bouncy(pressScale = 0.9f, onClick = onClick) else Modifier)
-            .background(fill, com.lately.app.ui.theme.BlobShape(seed = day.date.dayOfMonth, wobble = 0.06f))
-            .then(
-                if (isToday) Modifier.border(2.dp, palette.ink, com.lately.app.ui.theme.BlobShape(seed = day.date.dayOfMonth, wobble = 0.06f))
-                else Modifier
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("${day.date.dayOfMonth}", style = MaterialTheme.typography.labelSmall, color = ink)
-        if (day.hasNote) {
-            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp).size(4.dp).background(ink, androidx.compose.foundation.shape.CircleShape))
-        }
-    }
-}
-
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-@Composable
-private fun DaySheet(detail: com.lately.app.domain.model.DayDetail, onDismiss: () -> Unit) {
-    val palette = Lately.palette
-    androidx.compose.material3.ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = com.lately.app.ui.theme.SheetShape,
-        containerColor = palette.surface,
-        contentColor = palette.ink
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                detail.date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault())),
-                style = MaterialTheme.typography.headlineMedium
-            )
-            val mood = detail.mood
-            if (mood != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MoodBadge(mood, 48.dp, selected = true)
-                    Column {
-                        Text("${mood.label}, ${detail.strength.label.lowercase()}", style = MaterialTheme.typography.titleMedium)
-                        if (detail.contexts.isNotEmpty()) {
-                            Text(detail.contexts.joinToString(", ") { it.label }, style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft)
-                        }
-                    }
-                }
-            }
-            detail.scores.forEach { (area, score) ->
-                val tone = areaTone(area.hexColor)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GlyphBlob(area.iconKey, tone.fill, 40.dp, seed = area.name.length + 1)
-                    Text(area.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    Text("$score of 5", style = MaterialTheme.typography.bodyLarge, color = palette.inkSoft)
-                }
-            }
-            if (detail.note.isNotBlank()) {
-                Text(detail.note, style = MaterialTheme.typography.bodyLarge)
-            }
-            if (mood == null && detail.scores.isEmpty() && detail.note.isBlank()) {
-                Text("A quiet check-in.", style = MaterialTheme.typography.bodyLarge, color = palette.inkSoft)
-            }
         }
     }
 }

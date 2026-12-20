@@ -111,6 +111,15 @@ abstract class CheckInDao {
     @Query("SELECT * FROM daily_checkins WHERE dateString >= :start AND dateString <= :end ORDER BY dateString ASC")
     abstract fun checkInsBetweenFlow(start: String, end: String): Flow<List<DailyCheckInEntity>>
 
+    @Query("SELECT COUNT(*) FROM daily_checkins")
+    abstract fun countFlow(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM daily_checkins")
+    abstract suspend fun count(): Int
+
+    @Query("SELECT COUNT(DISTINCT mood) FROM daily_checkins WHERE mood IS NOT NULL")
+    abstract fun distinctMoodsFlow(): Flow<Int>
+
     @Query("SELECT MIN(dateString) FROM daily_checkins")
     abstract fun firstDateFlow(): Flow<String?>
 
@@ -153,6 +162,9 @@ abstract class CheckInDao {
 interface JournalDao {
     @Query("SELECT * FROM journal_entries ORDER BY createdAt DESC")
     fun entriesFlow(): Flow<List<JournalEntryEntity>>
+
+    @Query("SELECT COUNT(*) FROM journal_entries WHERE isDraft = 0")
+    fun finishedCountFlow(): Flow<Int>
 
     @Query("SELECT * FROM journal_entries WHERE id = :id LIMIT 1")
     fun entryFlow(id: Long): Flow<JournalEntryEntity?>

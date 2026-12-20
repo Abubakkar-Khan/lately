@@ -27,6 +27,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.animation.core.animate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Velocity
+import com.lately.app.ui.components.ShakeEffect
+import com.lately.app.ui.components.SkyScene
+import com.lately.app.ui.navigation.LocalTabActive
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -88,10 +100,50 @@ fun TodayScreen(
 
     OnResume(viewModel::refreshDate)
 
+    // Pulling the page down past the top stretches Blossom and lifts the sky, then it springs back.
+    val maxPull = with(LocalDensity.current) { 160.dp.toPx() }
+    val pullPx = remember { mutableFloatStateOf(0f) }
+    val connection = remember(maxPull) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (pullPx.floatValue > 0f && available.y < 0f) {
+                    val used = maxOf(available.y, -pullPx.floatValue)
+                    pullPx.floatValue += used
+                    return Offset(0f, used)
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y > 0f) {
+                    pullPx.floatValue = (pullPx.floatValue + available.y * 0.5f).coerceAtMost(maxPull)
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                animate(pullPx.floatValue, 0f, animationSpec = Motion.jelly()) { v, _ -> pullPx.floatValue = v }
+                return Velocity.Zero
+            }
+        }
+    }
+    val night = BlossomSays.isNight(LocalTime.now())
+    var dizzyKey by remember { mutableIntStateOf(0) }
+    ShakeEffect(enabled = LocalTabActive.current && rememberMotionEnabled(), onShake = { dizzyKey++ })
+
+    Box(Modifier.fillMaxSize().nestedScroll(connection)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Box(Modifier.fillMaxWidth()) {
+    SkyScene(
+        hour = LocalTime.now().hour,
+        mood = ui?.mood,
+        modifier = Modifier.fillMaxWidth().height(420.dp).align(Alignment.TopCenter),
+        pull = { pullPx.floatValue / maxPull }
+    )
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .fillMaxWidth()
             .statusBarsPadding()
             .padding(horizontal = 24.dp)
     ) {
@@ -110,7 +162,7 @@ fun TodayScreen(
         val state = ui
         if (state != null) {
             // Late at night with no check-in yet, Blossom is asleep.
-            val sleepy = !state.checkedInToday && BlossomSays.isNight(LocalTime.now())
+            val sleepy = !state.checkedInToday && night
             val spunArea = state.petals.firstOrNull { it.area.id == spinArea }?.area
 
             Box(Modifier.fillMaxWidth().padding(top = 4.dp).reveal(1), contentAlignment = Alignment.Center) {
@@ -119,11 +171,12 @@ fun TodayScreen(
                     expression = if (sleepy) Mood.TIRED.expression else state.expression,
                     bloomKey = "today",
                     sleepy = sleepy,
-                    glow = state.mood?.let { palette.tone(parseHexColor(it.hex)).fill },
                     modifier = Modifier.fillMaxWidth(0.92f),
                     selectedAreaId = spunArea?.id ?: detail?.area?.id,
                     celebrateKey = celebrateKey.takeIf { it > 0 },
                     spinKey = spinKey,
+                    dizzyKey = dizzyKey,
+                    pull = { pullPx.floatValue / maxPull },
                     onSpinResult = { spinArea = it; spinning = false },
                     onPetalClick = viewModel::selectArea
                 )
@@ -240,6 +293,9 @@ fun TodayScreen(
         }
 
         Spacer(Modifier.height(140.dp))
+    }
+    }
+    }
     }
 
     detail?.let { d ->

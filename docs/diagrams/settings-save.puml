@@ -1,0 +1,24 @@
+﻿@startuml settings-save
+!include _skin.iuml
+title Why settings never overwrite each other
+actor Person
+participant "Look page" as UI
+participant ProfileViewModel as VM
+participant LatelyRepository as Repo
+database Room as DB
+
+Person -> UI : taps "Heart" petals
+UI -> UI : shows the change at once (local state)
+UI -> VM : setLook(whole look)
+VM -> Repo : updateUser { it.withLook(look) }
+Repo -> Repo : lock (Mutex)
+Repo -> DB : read profile
+Repo -> DB : write profile with the new look
+Repo -> Repo : unlock
+DB --> UI : Flow emits the saved profile
+note right
+  One write per tap, and writes run one
+  at a time, so two quick taps cannot
+  read the same old values.
+end note
+@enduml

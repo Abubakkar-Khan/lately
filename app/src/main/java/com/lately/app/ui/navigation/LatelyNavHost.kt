@@ -45,6 +45,8 @@ import com.lately.app.ui.journal.JournalScreen
 import com.lately.app.ui.journal.JournalViewModel
 import com.lately.app.ui.lately.LatelyInsightsScreen
 import com.lately.app.ui.lately.LatelyViewModel
+import com.lately.app.ui.lately.MoodCalendarScreen
+import com.lately.app.ui.lately.MoodCalendarViewModel
 import com.lately.app.ui.onboarding.OnboardingFlow
 import com.lately.app.ui.profile.ProfileScreen
 import com.lately.app.ui.profile.ProfileViewModel
@@ -174,7 +176,7 @@ private fun MainApp(
 
                         MainTab.Lately -> {
                             val vm = repoViewModel { LatelyViewModel(repository) }
-                            LatelyInsightsScreen(vm)
+                            LatelyInsightsScreen(vm, onOpenMoodCalendar = { push(Route.MoodCalendar) })
                         }
 
                         MainTab.Journal -> JournalScreen(
@@ -229,6 +231,11 @@ private fun MainApp(
                             },
                             onSaved = { savedThisRun = true }
                         )
+                    }
+
+                    Route.MoodCalendar -> {
+                        val vm = repoViewModel { MoodCalendarViewModel(repository) }
+                        MoodCalendarScreen(vm, onBack = ::pop)
                     }
 
                     is Route.JournalEdit -> {
