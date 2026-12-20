@@ -9,7 +9,6 @@ import com.lately.app.data.model.AreaCheckInEntity
 import com.lately.app.data.model.DailyCheckInEntity
 import com.lately.app.data.model.JournalEntryEntity
 import com.lately.app.data.model.LifeAreaEntity
-import com.lately.app.data.model.MemoryEntity
 import com.lately.app.data.model.UserEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -55,6 +54,9 @@ interface LifeAreaDao {
 
     @Query("SELECT COALESCE(MAX(displayOrder), -1) FROM life_areas")
     suspend fun maxOrder(): Int
+
+    @Query("UPDATE life_areas SET goal = :goal WHERE id = :areaId")
+    suspend fun setGoal(areaId: String, goal: Int)
 
     @Query("DELETE FROM life_areas WHERE id = :areaId")
     suspend fun delete(areaId: String)
@@ -105,6 +107,9 @@ abstract class CheckInDao {
             "ORDER BY dateString DESC LIMIT :limit"
     )
     abstract fun notesBetweenFlow(start: String, end: String, limit: Int): Flow<List<DailyCheckInEntity>>
+
+    @Query("SELECT * FROM daily_checkins WHERE dateString >= :start AND dateString <= :end ORDER BY dateString ASC")
+    abstract fun checkInsBetweenFlow(start: String, end: String): Flow<List<DailyCheckInEntity>>
 
     @Query("SELECT MIN(dateString) FROM daily_checkins")
     abstract fun firstDateFlow(): Flow<String?>
@@ -165,29 +170,5 @@ interface JournalDao {
     suspend fun delete(id: Long)
 
     @Query("DELETE FROM journal_entries")
-    suspend fun deleteAll()
-}
-
-@Dao
-interface MemoryDao {
-    @Query("SELECT * FROM memories ORDER BY createdAt DESC")
-    fun memoriesFlow(): Flow<List<MemoryEntity>>
-
-    @Query("SELECT * FROM memories WHERE id = :id LIMIT 1")
-    fun memoryFlow(id: Long): Flow<MemoryEntity?>
-
-    @Query("SELECT * FROM memories WHERE id = :id LIMIT 1")
-    suspend fun get(id: Long): MemoryEntity?
-
-    @Query("SELECT * FROM memories ORDER BY createdAt ASC")
-    suspend fun getAll(): List<MemoryEntity>
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(memory: MemoryEntity): Long
-
-    @Query("DELETE FROM memories WHERE id = :id")
-    suspend fun delete(id: Long)
-
-    @Query("DELETE FROM memories")
     suspend fun deleteAll()
 }

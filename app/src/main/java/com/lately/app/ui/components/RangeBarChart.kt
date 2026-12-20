@@ -40,6 +40,7 @@ fun RangeBarChart(
     buckets: List<BucketScore>,
     tone: AreaTone,
     modifier: Modifier = Modifier,
+    goal: Int = 0,
     chartHeight: Dp = 132.dp
 ) {
     val palette = Lately.palette
@@ -71,6 +72,11 @@ fun RangeBarChart(
         val radius = CornerRadius(barW / 2f)
         val labelEvery = ceil(n / 8f).toInt().coerceAtLeast(1)
         val g = grow.value
+        if (goal in 1..5) {
+            // The person's own aim, as a dashed line across the chart.
+            val y = h - h * (goal / 5f)
+            drawLine(palette.inkSoft.copy(alpha = 0.55f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 8.dp.toPx())))
+        }
 
         buckets.forEachIndexed { i, b ->
             val x = slot * i + (slot - barW) / 2f

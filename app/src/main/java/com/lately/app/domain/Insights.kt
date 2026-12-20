@@ -147,7 +147,7 @@ object Insights {
         val scores = bucketScores(areaRows, buckets)
         val label = rangeLabel(kind, r)
         val avg = overall(areaRows.map { it.score })
-            ?: return AreaRangeDetail(area, label, scores, "Nothing here yet.", "Check in and it will show up.")
+            ?: return AreaRangeDetail(area, label, scores, "Nothing here yet.", "Check in and it will show up.", null)
         val summary = when {
             avg >= 4.2f -> "You've given ${area.name} a lot of time."
             avg >= 3.2f -> "${area.name} has had a steady share."
@@ -169,7 +169,18 @@ object Insights {
                 BucketSize.Month -> "Most of your time went here in ${best.label}."
             }
         }
-        return AreaRangeDetail(area, label, scores, summary, highlight)
+        return AreaRangeDetail(area, label, scores, summary, highlight, goalNote(area, avg))
+    }
+
+    /** Plain words on how an area's average sits against the person's own aim. */
+    fun goalNote(area: LifeAreaEntity, average: Float): String? {
+        if (area.goal <= 0) return null
+        val gap = average - area.goal
+        return when {
+            gap <= -0.7f -> "A bit under your aim of ${area.goal}."
+            gap >= 0.7f -> "Above your aim of ${area.goal}."
+            else -> "Right around your aim of ${area.goal}."
+        }
     }
 
     /** Up to three gentle observations. */
@@ -212,4 +223,26 @@ object Insights {
             .groupingBy { it }.eachCount()
             .entries.sortedByDescending { it.value }
             .map { it.key to it.value }
+
+    /** The days of [month] as calendar cells, with what was recorded on each. */
+    fun calendarDays(
+        month: YearMonth,
+        scoreRows: List<DayAreaScore>,
+        checkIns: List<com.lately.app.data.model.DailyCheckInEntity>
+    ): List<com.lately.app.domain.model.CalendarDay> {
+        val byDate = checkIns.associateBy { it.dateString }
+        val scoresByDate = scoreRows.groupBy { it.dateString }
+        return (1..month.lengthOfMonth()).map { d ->
+            val date = month.atDay(d)
+            val key = date.format(iso)
+            val checkIn = byDate[key]
+            com.lately.app.domain.model.CalendarDay(
+                date = date,
+                mood = Mood.fromKey(checkIn?.mood),
+                average = overall(scoresByDate[key].orEmpty().map { it.score }),
+                checkedIn = checkIn != null,
+                hasNote = checkIn?.note?.isNotBlank() == true
+            )
+        }
+    }
 }

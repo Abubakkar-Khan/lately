@@ -198,6 +198,12 @@ private fun DrawScope.drawGlyph(key: String, color: Color, w: Float) {
             }, color, style = stroke)
         }
 
+        "spin" -> {
+            drawArc(color, -60f, 270f, false, Offset(4.5f, 4.5f), androidx.compose.ui.geometry.Size(15f, 15f), style = stroke)
+            drawPath(Path().apply {
+                moveTo(3.2f, 10.6f); lineTo(5.5f, 8.2f); lineTo(8.4f, 9.7f)
+            }, color, style = stroke)
+        }
         "journal" -> {
             drawPath(Path().apply {
                 addRoundRect(RoundRect(Rect(5f, 3.5f, 19f, 20.5f), CornerRadius(3f)))

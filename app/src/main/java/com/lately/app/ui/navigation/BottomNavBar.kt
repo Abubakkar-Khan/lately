@@ -1,8 +1,6 @@
 package com.lately.app.ui.navigation
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,93 +16,97 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.lately.app.ui.components.GlyphIcon
 import com.lately.app.ui.components.bouncy
 import com.lately.app.ui.theme.Lately
 import com.lately.app.ui.theme.Motion
-import com.lately.app.ui.theme.rememberMotionEnabled
+import kotlin.math.floor
 
 private val BarShape = RoundedCornerShape(topStart = 32.dp, topEnd = 28.dp, bottomEnd = 32.dp, bottomStart = 28.dp)
 
+/** The slot (of five, with "+" in the middle) that page [page] sits in. */
+private fun slotOf(page: Int): Int = if (page < 2) page else page + 1
+
 /**
- * A flat floating bar: Today, Journal, a round "+", Memories, You.
- * One solid blob glides under the selected tab.
+ * A flat floating bar: Today, Lately, a round "+", Journal, You. One solid blob follows the
+ * pager, so it glides along with your finger as you swipe between pages.
  */
 @Composable
 fun LatelyBottomBar(
-    currentTab: MainTab,
+    pagerState: PagerState,
     onTabSelected: (MainTab) -> Unit,
     onCreate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = Lately.palette
-    val motion = rememberMotionEnabled()
-    // Five slots; the third belongs to "+".
-    val slotOf = { tab: MainTab -> if (tab.ordinal < 2) tab.ordinal else tab.ordinal + 1 }
-
+    // Cap text growth here so labels never get clipped at large font sizes.
     val base = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(base.density, base.fontScale.coerceAtMost(1.15f))) {
-    Box(
-        modifier = modifier
-            .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 12.dp)
-            .fillMaxWidth()
-            .height(68.dp)
-            .background(palette.surface, BarShape)
-    ) {
-        BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 6.dp)) {
-            val slot = maxWidth / 5
-            val position by animateFloatAsState(
-                targetValue = slotOf(currentTab).toFloat(),
-                animationSpec = if (motion) Motion.soft() else snap(),
-                label = "tabIndicator"
-            )
-            Box(
-                Modifier
-                    .offset { IntOffset((slot.toPx() * position).toInt(), 0) }
-                    .width(slot)
-                    .fillMaxHeight()
-                    .background(palette.accent, RoundedCornerShape(22.dp))
-            )
-            Row(Modifier.fillMaxSize()) {
-                MainTab.entries.take(2).forEach { tab ->
-                    TabItem(tab, tab == currentTab, Modifier.weight(1f)) { onTabSelected(tab) }
-                }
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    Box(
-                        Modifier
-                            .size(52.dp)
-                            .semantics { contentDescription = "Create new" }
-                            .bouncy(onClick = onCreate)
-                            .background(palette.ink, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        GlyphIcon("plus", palette.bg, size = 26.dp, strokeWidth = 2.6f)
+        Box(
+            modifier = modifier
+                .navigationBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .fillMaxWidth()
+                .height(68.dp)
+                .background(palette.surface, BarShape)
+        ) {
+            BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                val slot = maxWidth / 5
+                Box(
+                    Modifier
+                        .offset {
+                            // Read while placing, so swiping never recomposes anything.
+                            val page = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+                                .coerceIn(0f, MainTab.entries.lastIndex.toFloat())
+                            val lo = floor(page).toInt()
+                            val hi = (lo + 1).coerceAtMost(MainTab.entries.lastIndex)
+                            val position = slotOf(lo) + (page - lo) * (slotOf(hi) - slotOf(lo))
+                            IntOffset((slot.toPx() * position).toInt(), 0)
+                        }
+                        .width(slot)
+                        .fillMaxHeight()
+                        .background(palette.accent, RoundedCornerShape(22.dp))
+                )
+                Row(Modifier.fillMaxSize()) {
+                    MainTab.entries.take(2).forEach { tab ->
+                        TabItem(tab, tab.ordinal == pagerState.currentPage, Modifier.weight(1f)) { onTabSelected(tab) }
                     }
-                }
-                MainTab.entries.drop(2).forEach { tab ->
-                    TabItem(tab, tab == currentTab, Modifier.weight(1f)) { onTabSelected(tab) }
+                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier
+                                .size(52.dp)
+                                .semantics { contentDescription = "Create new" }
+                                .bouncy(onClick = onCreate)
+                                .background(palette.ink, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            GlyphIcon("plus", palette.bg, size = 26.dp, strokeWidth = 2.6f)
+                        }
+                    }
+                    MainTab.entries.drop(2).forEach { tab ->
+                        TabItem(tab, tab.ordinal == pagerState.currentPage, Modifier.weight(1f)) { onTabSelected(tab) }
+                    }
                 }
             }
         }
-    }
     }
 }
 

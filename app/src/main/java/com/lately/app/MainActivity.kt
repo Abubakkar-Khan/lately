@@ -1,4 +1,4 @@
-﻿package com.lately.app
+package com.lately.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
                 textScale = user?.textScale ?: 1f,
                 reduceMotion = user?.reduceMotion ?: false,
                 haptics = user?.haptics ?: false,
-                look = user?.let { FlowerLook.parse(it.petalShape, it.faceStyle, it.accessory, it.faceColor) } ?: FlowerLook.Default
+                look = user?.let { FlowerLook.parse(it.petalShape, it.faceStyle, it.accessory, it.faceColor, it.fillStyle) } ?: FlowerLook.Default
             ) {
                 LatelyNavHost(repository = repository, session = session, initialTheme = cachedTheme)
             }

@@ -91,13 +91,12 @@ private enum class YouPage(val title: String) {
     About("About")
 }
 
-private enum class Confirm { ClearCheckIns, ClearJournal, ClearMemories, StartOver }
+private enum class Confirm { ClearCheckIns, ClearJournal, StartOver }
 
 @Composable
 fun ProfileScreen(
     viewModel: ProfileViewModel,
-    user: UserEntity,
-    onOpenLately: () -> Unit
+    user: UserEntity
 ) {
     var page by rememberSaveable { mutableStateOf(YouPage.Hub) }
     // Hidden tabs stay composed, so only the visible one may answer the Back button.
@@ -122,7 +121,7 @@ fun ProfileScreen(
         ) {
             if (current == YouPage.Hub) {
                 Spacer(Modifier.height(20.dp))
-                Hub(viewModel, user, onOpenLately) { page = it }
+                Hub(viewModel, user) { page = it }
             } else {
                 PageTopBar(current.title, onBack = { page = YouPage.Hub })
                 Spacer(Modifier.height(8.dp))
@@ -145,7 +144,6 @@ fun ProfileScreen(
 private fun Hub(
     viewModel: ProfileViewModel,
     user: UserEntity,
-    onOpenLately: () -> Unit,
     open: (YouPage) -> Unit
 ) {
     val palette = Lately.palette
@@ -198,7 +196,6 @@ private fun Hub(
 
     Spacer(Modifier.height(20.dp))
     Column(Modifier.reveal(2), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SettingRow("Lately", subtitle = "Your week and month, mood by mood", glyph = "lately", onClick = onOpenLately)
         SettingRow("Look and Blossom", subtitle = "Theme, petals, face and extras", glyph = "palette", onClick = { open(YouPage.Look) })
         SettingRow("Reminders", subtitle = reminderSummary(user), glyph = "bell", onClick = { open(YouPage.Reminders) })
         SettingRow("Your areas", subtitle = "Add or remove parts of life", glyph = "leaf", onClick = { open(YouPage.Areas) })
@@ -217,7 +214,7 @@ private fun reminderSummary(user: UserEntity): String {
 
 @Composable
 private fun LookPage(viewModel: ProfileViewModel, user: UserEntity) {
-    val look = FlowerLook.parse(user.petalShape, user.faceStyle, user.accessory, user.faceColor)
+    val look = FlowerLook.parse(user.petalShape, user.faceStyle, user.accessory, user.faceColor, user.fillStyle)
     LookEditor(
         themeMode = user.themeMode,
         look = look,
@@ -227,6 +224,7 @@ private fun LookPage(viewModel: ProfileViewModel, user: UserEntity) {
             viewModel.setFaceStyle(it.face)
             viewModel.setAccessory(it.accessory)
             viewModel.setFaceColor(it.color)
+            viewModel.setFillStyle(it.fill)
         }
     )
 }
@@ -416,16 +414,15 @@ private fun PrivacyPage(viewModel: ProfileViewModel) {
         SettingRow(
             "Export my data",
             subtitle = when (exportResult) {
-                true -> "Saved. Photos are not included."
+                true -> "Saved."
                 false -> "That did not work. Try again."
-                null -> "Check-ins, journal and memory captions as a file"
+                null -> "Check-ins and journal entries as a file"
             },
             glyph = "download",
             onClick = { exporter.launch("lately-export-${LocalDate.now()}.json") }
         )
         SettingRow("Clear check-ins", subtitle = "Moods, scores and check-in notes", glyph = "today", onClick = { confirm = Confirm.ClearCheckIns })
         SettingRow("Clear journal", subtitle = "Every entry and draft", glyph = "journal", onClick = { confirm = Confirm.ClearJournal })
-        SettingRow("Clear memories", subtitle = "Every memory and its photo", glyph = "memories", onClick = { confirm = Confirm.ClearMemories })
         SettingRow("Start over", subtitle = "Delete everything, including your profile", glyph = "trash", onClick = { confirm = Confirm.StartOver })
     }
 
@@ -440,13 +437,8 @@ private fun PrivacyPage(viewModel: ProfileViewModel) {
             onConfirm = { viewModel.clearJournal(); confirm = null }, onDismiss = { confirm = null }
         )
 
-        Confirm.ClearMemories -> ConfirmDialog(
-            "Clear all memories?", "Every memory and its photo is deleted.", "Clear",
-            onConfirm = { viewModel.clearMemories(); confirm = null }, onDismiss = { confirm = null }
-        )
-
         Confirm.StartOver -> ConfirmDialog(
-            "Start over?", "This deletes your profile, areas, check-ins, journal and memories, and takes you back to the beginning.",
+            "Start over?", "This deletes your profile, areas, check-ins and journal, and takes you back to the beginning.",
             "Delete everything",
             onConfirm = { confirm = null; viewModel.startOver(context) }, onDismiss = { confirm = null }
         )
@@ -523,6 +515,14 @@ private fun AboutPage() {
                     "Lately describes patterns in what you share. It is not a medical tool and it never judges. If things feel heavy, talking to someone you trust can help.",
                     style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft
                 )
+            }
+        }
+        LatelyCard {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Made by", style = MaterialTheme.typography.titleMedium)
+                Text("Abubakkar Khan", style = MaterialTheme.typography.bodyLarge)
+                Text("Areeb Khan", style = MaterialTheme.typography.bodyLarge)
+                Text("Abdul Wasay", style = MaterialTheme.typography.bodyLarge)
             }
         }
         LatelyCard {

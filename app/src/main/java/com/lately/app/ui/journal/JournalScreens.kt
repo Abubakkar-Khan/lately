@@ -53,7 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lately.app.data.model.JournalEntryEntity
-import com.lately.app.domain.JournalPrompts
+import com.lately.app.domain.promptsFor
 import com.lately.app.domain.Mood
 import com.lately.app.domain.prettyDate
 import com.lately.app.ui.components.ButtonStyle
@@ -206,7 +206,7 @@ fun JournalComposerScreen(
             Column(Modifier.padding(bottom = 12.dp)) {
                 Text("Need a nudge?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(JournalPrompts) { p ->
+                    items(promptsFor(state.mood)) { p ->
                         val picked = state.prompt == p
                         Box(
                             Modifier

@@ -24,8 +24,7 @@ import com.lately.app.ui.theme.SheetShape
 fun QuickCreateSheet(
     onDismiss: () -> Unit,
     onCheckIn: () -> Unit,
-    onJournal: () -> Unit,
-    onMemory: () -> Unit
+    onJournal: () -> Unit
 ) {
     val palette = Lately.palette
     ModalBottomSheet(
@@ -46,7 +45,6 @@ fun QuickCreateSheet(
             Text("Start something", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(bottom = 6.dp))
             SettingRow("Check in", subtitle = "How you feel and where your time went", glyph = "today", onClick = onCheckIn)
             SettingRow("Write", subtitle = "A journal entry, with or without a prompt", glyph = "journal", onClick = onJournal)
-            SettingRow("Save a memory", subtitle = "A photo or a few words to keep", glyph = "memories", onClick = onMemory)
         }
     }
 }

@@ -10,7 +10,6 @@ import com.lately.app.data.model.AreaCheckInEntity
 import com.lately.app.data.model.DailyCheckInEntity
 import com.lately.app.data.model.JournalEntryEntity
 import com.lately.app.data.model.LifeAreaEntity
-import com.lately.app.data.model.MemoryEntity
 import com.lately.app.data.model.UserEntity
 
 @Database(
@@ -19,10 +18,9 @@ import com.lately.app.data.model.UserEntity
         LifeAreaEntity::class,
         DailyCheckInEntity::class,
         AreaCheckInEntity::class,
-        JournalEntryEntity::class,
-        MemoryEntity::class
+        JournalEntryEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class LatelyDatabase : RoomDatabase() {
@@ -30,7 +28,6 @@ abstract class LatelyDatabase : RoomDatabase() {
     abstract fun lifeAreaDao(): LifeAreaDao
     abstract fun checkInDao(): CheckInDao
     abstract fun journalDao(): JournalDao
-    abstract fun memoryDao(): MemoryDao
 
     companion object {
         private const val NAME = "lately_database.db"
@@ -70,6 +67,15 @@ abstract class LatelyDatabase : RoomDatabase() {
             }
         }
 
+        /** v3 -> v4: an optional aim per area, the petal fill style, and Memories removed. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE users ADD COLUMN fillStyle TEXT NOT NULL DEFAULT 'SOFT'")
+                db.execSQL("ALTER TABLE life_areas ADD COLUMN goal INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("DROP TABLE IF EXISTS memories")
+            }
+        }
+
         fun getInstance(context: Context): LatelyDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: open(context.applicationContext).also { INSTANCE = it }
@@ -77,7 +83,7 @@ abstract class LatelyDatabase : RoomDatabase() {
         }
 
         private fun build(context: Context) = Room.databaseBuilder(context, LatelyDatabase::class.java, NAME)
-            .addMigrations(MIGRATION_2_3)
+            .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
             // Version 1 predates the life-areas model and cannot be carried over.
             .fallbackToDestructiveMigrationFrom(1)
             .build()

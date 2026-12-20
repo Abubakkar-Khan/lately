@@ -14,7 +14,9 @@ class LatelyApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Memories were removed; delete any photos they left behind.
+        java.io.File(filesDir, "memories").deleteRecursively()
         database = LatelyDatabase.getInstance(this)
-        repository = LatelyRepository(database, filesDir)
+        repository = LatelyRepository(database)
     }
 }

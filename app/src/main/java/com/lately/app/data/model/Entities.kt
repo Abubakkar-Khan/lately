@@ -22,7 +22,8 @@ data class UserEntity(
     @ColumnInfo(defaultValue = "'ROUND'") val petalShape: String = "ROUND",
     @ColumnInfo(defaultValue = "'CLASSIC'") val faceStyle: String = "CLASSIC",
     @ColumnInfo(defaultValue = "'NONE'") val accessory: String = "NONE",
-    @ColumnInfo(defaultValue = "'BUTTER'") val faceColor: String = "BUTTER"
+    @ColumnInfo(defaultValue = "'BUTTER'") val faceColor: String = "BUTTER",
+    @ColumnInfo(defaultValue = "'SOFT'") val fillStyle: String = "SOFT"
 )
 
 /** A part of life the person chooses to track (work, health, faith, ...). */
@@ -32,7 +33,9 @@ data class LifeAreaEntity(
     val name: String,
     val iconKey: String,
     val hexColor: String,
-    val displayOrder: Int = 0
+    val displayOrder: Int = 0,
+    /** The score the person would like this area to usually get, 1..5. 0 means no aim. */
+    @ColumnInfo(defaultValue = "0") val goal: Int = 0
 )
 
 @Entity(
@@ -93,18 +96,4 @@ data class JournalEntryEntity(
     val prompt: String? = null,
     val mood: String? = null,
     val isDraft: Boolean = false
-)
-
-/** A saved moment: a photo and/or a few words. The photo lives in the app's private storage. */
-@Entity(
-    tableName = "memories",
-    indices = [Index(value = ["createdAt"])]
-)
-data class MemoryEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val dateString: String,
-    val createdAt: Long,
-    val title: String,
-    val note: String = "",
-    val photoFile: String? = null
 )

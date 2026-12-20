@@ -94,8 +94,8 @@ private val CustomAreasSaver = listSaver<List<AreaDraft>, List<String>>(
 )
 
 private val LookSaver = listSaver<FlowerLook, String>(
-    save = { listOf(it.shape.name, it.face.name, it.accessory.name, it.color.name) },
-    restore = { FlowerLook.parse(it[0], it[1], it[2], it[3]) }
+    save = { listOf(it.shape.name, it.face.name, it.accessory.name, it.color.name, it.fill.name) },
+    restore = { FlowerLook.parse(it[0], it[1], it[2], it[3], it[4]) }
 )
 
 /**
@@ -200,7 +200,8 @@ fun OnboardingFlow(
                                     petalShape = look.shape.name,
                                     faceStyle = look.face.name,
                                     accessory = look.accessory.name,
-                                    faceColor = look.color.name
+                                    faceColor = look.color.name,
+                                    fillStyle = look.fill.name
                                 ),
                                 chosen
                             )
@@ -255,6 +256,13 @@ private fun IntroStep(onStart: () -> Unit) {
             modifier = Modifier.reveal(2)
         )
         Spacer(Modifier.weight(1f))
+        Text(
+            "Made by Abubakkar Khan, Areeb Khan and Abdul Wasay",
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.inkSoft,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = 14.dp).reveal(3)
+        )
         LatelyButton("Get started", onStart, modifier = Modifier.fillMaxWidth().reveal(3))
         Spacer(Modifier.height(8.dp))
     }

@@ -5,9 +5,17 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 enum class PetalShape(val label: String) {
-    ROUND("Round"),
-    POINTED("Pointed"),
-    NOTCHED("Notched")
+    ROUND("Soft"),
+    POINTED("Leaf"),
+    NOTCHED("Heart"),
+    FLOWING("Mane")
+}
+
+/** How a petal shows how full it is. All of them read well when half full. */
+enum class FillStyle(val label: String) {
+    SOFT("Soft curve"),
+    LIQUID("Liquid flow"),
+    BANDS("Bands")
 }
 
 enum class FaceStyle(val label: String) {
@@ -38,16 +46,18 @@ data class FlowerLook(
     val shape: PetalShape = PetalShape.ROUND,
     val face: FaceStyle = FaceStyle.CLASSIC,
     val accessory: Accessory = Accessory.NONE,
-    val color: FaceColor = FaceColor.BUTTER
+    val color: FaceColor = FaceColor.BUTTER,
+    val fill: FillStyle = FillStyle.SOFT
 ) {
     companion object {
         val Default = FlowerLook()
 
-        fun parse(shape: String, face: String, accessory: String, color: String) = FlowerLook(
+        fun parse(shape: String, face: String, accessory: String, color: String, fill: String = "SOFT") = FlowerLook(
             shape = PetalShape.entries.firstOrNull { it.name == shape } ?: PetalShape.ROUND,
             face = FaceStyle.entries.firstOrNull { it.name == face } ?: FaceStyle.CLASSIC,
             accessory = Accessory.entries.firstOrNull { it.name == accessory } ?: Accessory.NONE,
-            color = FaceColor.entries.firstOrNull { it.name == color } ?: FaceColor.BUTTER
+            color = FaceColor.entries.firstOrNull { it.name == color } ?: FaceColor.BUTTER,
+            fill = FillStyle.entries.firstOrNull { it.name == fill } ?: FillStyle.SOFT
         )
     }
 }

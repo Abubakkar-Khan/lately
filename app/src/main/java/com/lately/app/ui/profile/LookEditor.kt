@@ -36,6 +36,7 @@ import com.lately.app.ui.theme.BlobShape
 import com.lately.app.ui.theme.CardShape
 import com.lately.app.ui.theme.FaceColor
 import com.lately.app.ui.theme.FaceStyle
+import com.lately.app.ui.theme.FillStyle
 import com.lately.app.ui.theme.FlowerLook
 import com.lately.app.ui.theme.Lately
 import com.lately.app.ui.theme.PetalShape
@@ -66,6 +67,7 @@ fun LookEditor(
                 petals = demo,
                 expression = Mood.HAPPY.expression,
                 look = look,
+                ambient = false,
                 modifier = Modifier.size(210.dp)
             )
         }
@@ -81,6 +83,13 @@ fun LookEditor(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PetalShape.entries.forEach {
                 ChoicePill(it.label, look.shape == it, { onLook(look.copy(shape = it)) })
+            }
+        }
+
+        Text("Petal fill", style = MaterialTheme.typography.titleMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FillStyle.entries.forEach {
+                ChoicePill(it.label, look.fill == it, { onLook(look.copy(fill = it)) })
             }
         }
 

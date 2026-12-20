@@ -1,10 +1,13 @@
 package com.lately.app.ui.today
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +29,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.translate
@@ -35,9 +42,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lately.app.data.model.UserEntity
+import com.lately.app.domain.BlossomSays
+import com.lately.app.domain.Mood
 import com.lately.app.domain.model.WeekDot
+import com.lately.app.domain.model.parseHexColor
 import com.lately.app.ui.components.AreaDetailSheet
 import com.lately.app.ui.components.ButtonStyle
+import com.lately.app.ui.components.GlyphBlob
+import com.lately.app.ui.components.GlyphButton
 import com.lately.app.ui.components.GlyphIcon
 import com.lately.app.ui.components.LatelyButton
 import com.lately.app.ui.components.LatelyCard
@@ -47,9 +59,11 @@ import com.lately.app.ui.components.OnResume
 import com.lately.app.ui.components.reveal
 import com.lately.app.ui.theme.Lately
 import com.lately.app.ui.theme.Motion
+import com.lately.app.ui.theme.areaTone
 import com.lately.app.ui.theme.blobPath
 import com.lately.app.ui.theme.overshoot
 import com.lately.app.ui.theme.rememberMotionEnabled
+import com.lately.app.ui.theme.tone
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalTime
@@ -67,6 +81,10 @@ fun TodayScreen(
     val palette = Lately.palette
     val ui by viewModel.ui.collectAsState()
     val detail by viewModel.selectedDetail.collectAsState()
+    // Not saved: a rotation must never replay a spin.
+    var spinKey by remember { mutableIntStateOf(0) }
+    var spinning by remember { mutableStateOf(false) }
+    var spinArea by rememberSaveable { mutableStateOf<String?>(null) }
 
     OnResume(viewModel::refreshDate)
 
@@ -91,14 +109,22 @@ fun TodayScreen(
 
         val state = ui
         if (state != null) {
+            // Late at night with no check-in yet, Blossom is asleep.
+            val sleepy = !state.checkedInToday && BlossomSays.isNight(LocalTime.now())
+            val spunArea = state.petals.firstOrNull { it.area.id == spinArea }?.area
+
             Box(Modifier.fillMaxWidth().padding(top = 4.dp).reveal(1), contentAlignment = Alignment.Center) {
                 LatelyFlower(
                     petals = state.petals,
-                    expression = state.expression,
+                    expression = if (sleepy) Mood.TIRED.expression else state.expression,
                     bloomKey = "today",
+                    sleepy = sleepy,
+                    glow = state.mood?.let { palette.tone(parseHexColor(it.hex)).fill },
                     modifier = Modifier.fillMaxWidth(0.92f),
-                    selectedAreaId = detail?.area?.id,
+                    selectedAreaId = spunArea?.id ?: detail?.area?.id,
                     celebrateKey = celebrateKey.takeIf { it > 0 },
+                    spinKey = spinKey,
+                    onSpinResult = { spinArea = it; spinning = false },
                     onPetalClick = viewModel::selectArea
                 )
             }
@@ -121,32 +147,74 @@ fun TodayScreen(
                         )
                     }
                 }
-                val (headline, sub) = when {
-                    state.petals.isEmpty() -> "Your flower is waiting." to "Add a part of life in You to grow your first petal."
-                    state.checkedInToday -> "That's today, done." to "Tap a petal to see how its week went."
-                    else -> "How's life lately?" to "Tell Blossom how you feel and where your time went. About a minute."
-                }
-                AnimatedContent(
-                    targetState = headline to sub,
-                    transitionSpec = {
-                        (fadeIn(Motion.enter()) + scaleIn(Motion.enter(), initialScale = 0.94f)) togetherWith fadeOut(Motion.exit())
-                    },
-                    label = "todayHeadline"
-                ) { (h, s) ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(h, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-                        Spacer(Modifier.height(6.dp))
-                        Text(s, style = MaterialTheme.typography.bodyLarge, color = palette.inkSoft, textAlign = TextAlign.Center)
+
+                if (state.petals.isEmpty()) {
+                    Text("Your flower is waiting.", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Add a part of life in You to grow your first petal.",
+                        style = MaterialTheme.typography.bodyLarge, color = palette.inkSoft, textAlign = TextAlign.Center
+                    )
+                } else {
+                    // Blossom's own line: warm, short, never a scolding.
+                    AnimatedContent(
+                        targetState = if (sleepy) "Shh, Blossom is asleep. A tiny check-in, then rest?" else state.blossomLine,
+                        transitionSpec = {
+                            (fadeIn(Motion.enter()) + scaleIn(Motion.enter(), initialScale = 0.94f)) togetherWith fadeOut(Motion.exit())
+                        },
+                        label = "blossomSays"
+                    ) { line ->
+                        Text(
+                            line,
+                            style = MaterialTheme.typography.headlineSmall,
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
-                Spacer(Modifier.height(22.dp))
-                LatelyButton(
-                    text = if (state.checkedInToday) "Update today" else "Check in",
-                    onClick = onStartCheckIn,
-                    style = if (state.checkedInToday) ButtonStyle.Soft else ButtonStyle.Primary,
-                    glyph = if (state.checkedInToday) null else "plus",
-                    modifier = Modifier.fillMaxWidth()
-                )
+
+                AnimatedVisibility(
+                    visible = spunArea != null,
+                    enter = expandVertically(Motion.enter()) + fadeIn(Motion.enter()),
+                    exit = shrinkVertically(Motion.exit()) + fadeOut(Motion.exit())
+                ) {
+                    val area = spunArea
+                    if (area != null) {
+                        val tone = areaTone(area.hexColor)
+                        LatelyCard(Modifier.padding(top = 16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                GlyphBlob(area.iconKey, tone.fill, 48.dp, seed = area.name.length, alive = true)
+                                Text(BlossomSays.spinNudge(area.name), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                GlyphButton("close", "Dismiss", { spinArea = null })
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(20.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LatelyButton(
+                        text = if (state.checkedInToday) "Update today" else "Check in",
+                        onClick = onStartCheckIn,
+                        style = if (state.checkedInToday) ButtonStyle.Soft else ButtonStyle.Primary,
+                        glyph = if (state.checkedInToday) null else "plus",
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (state.petals.size >= 2) {
+                        LatelyButton(
+                            text = "Spin",
+                            onClick = {
+                                if (!spinning) {
+                                    spinning = true
+                                    spinArea = null
+                                    spinKey++
+                                }
+                            },
+                            style = ButtonStyle.Soft,
+                            glyph = "spin",
+                            enabled = !spinning
+                        )
+                    }
+                }
             }
 
             Spacer(Modifier.height(28.dp))
@@ -174,7 +242,9 @@ fun TodayScreen(
         Spacer(Modifier.height(140.dp))
     }
 
-    detail?.let { AreaDetailSheet(detail = it, onDismiss = viewModel::dismissArea) }
+    detail?.let { d ->
+        AreaDetailSheet(detail = d, onGoal = { viewModel.setGoal(d.area.id, it) }, onDismiss = viewModel::dismissArea)
+    }
 }
 
 /** One day: a muted blob when empty; a filled blob that pops in when checked in. */

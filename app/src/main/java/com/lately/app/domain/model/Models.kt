@@ -66,7 +66,9 @@ data class AreaRangeDetail(
     val rangeLabel: String,
     val buckets: List<BucketScore>,
     val summary: String,
-    val highlight: String
+    val highlight: String,
+    /** How the average compares with the person's own aim for this area, if they set one. */
+    val goalNote: String? = null
 )
 
 data class Insight(
@@ -80,3 +82,22 @@ fun parseHexColor(hex: String): Color = try {
 } catch (e: NumberFormatException) {
     Color(0xFFFFD166)
 }
+
+/** One cell of the month calendar. */
+data class CalendarDay(
+    val date: LocalDate,
+    val mood: com.lately.app.domain.Mood?,
+    val average: Float?,   // 1..5 over the areas scored that day
+    val checkedIn: Boolean,
+    val hasNote: Boolean
+)
+
+/** Everything recorded on one day, for the day sheet. */
+data class DayDetail(
+    val date: LocalDate,
+    val mood: com.lately.app.domain.Mood?,
+    val strength: com.lately.app.domain.Strength,
+    val contexts: Set<com.lately.app.domain.MoodContext>,
+    val note: String,
+    val scores: List<Pair<LifeAreaEntity, Int>>
+)

@@ -13,6 +13,7 @@ import com.lately.app.reminder.ReminderScheduler
 import com.lately.app.ui.theme.Accessory
 import com.lately.app.ui.theme.FaceColor
 import com.lately.app.ui.theme.FaceStyle
+import com.lately.app.ui.theme.FillStyle
 import com.lately.app.ui.theme.PetalShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,6 +55,8 @@ class ProfileViewModel(private val repository: LatelyRepository) : ViewModel() {
 
     fun setFaceColor(v: FaceColor) = update { it.copy(faceColor = v.name) }
 
+    fun setFillStyle(v: FillStyle) = update { it.copy(fillStyle = v.name) }
+
     /** Changes the reminder and reschedules it. [time] only matters for the CUSTOM period. */
     fun setReminder(context: Context, user: UserEntity, period: String, time: String = user.reminderTime) {
         val appContext = context.applicationContext
@@ -85,10 +88,6 @@ class ProfileViewModel(private val repository: LatelyRepository) : ViewModel() {
 
     fun clearJournal() {
         viewModelScope.launch { repository.clearJournal() }
-    }
-
-    fun clearMemories() {
-        viewModelScope.launch { repository.clearMemories() }
     }
 
     fun startOver(context: Context) {
