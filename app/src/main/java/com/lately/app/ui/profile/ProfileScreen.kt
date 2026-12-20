@@ -221,6 +221,20 @@ private fun LookPage(viewModel: ProfileViewModel, user: UserEntity) {
     var look by remember { mutableStateOf(user.flowerLook()) }
     var theme by remember { mutableStateOf(user.themeMode) }
     var accent by remember { mutableStateOf(user.accent) }
+    val prefs = com.lately.app.data.LocalAppPrefs.current
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    if (prefs != null) SettingRow(
+        title = "Sky behind Blossom",
+        subtitle = "Clouds, sun, moon, stars and weather on Today",
+        glyph = "sun",
+        trailing = {
+            LatelySwitch(
+                prefs.bool(com.lately.app.data.AppPrefs.SHOW_SKY, true),
+                { prefs.set(com.lately.app.data.AppPrefs.SHOW_SKY, it) },
+                "Sky behind Blossom"
+            )
+        }
+    )
     LookEditor(
         themeMode = theme,
         accent = accent,
@@ -229,6 +243,7 @@ private fun LookPage(viewModel: ProfileViewModel, user: UserEntity) {
         onAccent = { accent = it; viewModel.setAccent(it) },
         onLook = { look = it; viewModel.setLook(it) }
     )
+    }
 }
 // ---- Reminders ----------------------------------------------------------
 

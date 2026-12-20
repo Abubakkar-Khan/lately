@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -35,7 +36,9 @@ class MainActivity : ComponentActivity() {
                 haptics = user?.haptics ?: false,
                 look = user?.flowerLook() ?: FlowerLook.Default
             ) {
-                LatelyNavHost(repository = repository, session = session, initialTheme = cachedTheme)
+                CompositionLocalProvider(com.lately.app.data.LocalAppPrefs provides (application as LatelyApplication).prefs) {
+                    LatelyNavHost(repository = repository, session = session, initialTheme = cachedTheme)
+                }
             }
         }
     }

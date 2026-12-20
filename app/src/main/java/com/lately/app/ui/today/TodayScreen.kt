@@ -135,7 +135,8 @@ fun TodayScreen(
     Box(Modifier.fillMaxSize().nestedScroll(connection)) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
     Box(Modifier.fillMaxWidth()) {
-    SkyScene(
+    val showSky = com.lately.app.data.LocalAppPrefs.current?.bool(com.lately.app.data.AppPrefs.SHOW_SKY, true) ?: true
+    if (showSky) SkyScene(
         hour = LocalTime.now().hour,
         mood = ui?.mood,
         modifier = Modifier.fillMaxWidth().height(420.dp).align(Alignment.TopCenter),
