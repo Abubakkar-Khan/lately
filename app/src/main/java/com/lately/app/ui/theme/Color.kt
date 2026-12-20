@@ -19,7 +19,6 @@ data class LatelyPalette(
     val inkSoft: Color,
     val line: Color,
     val accent: Color,
-    val accentShade: Color,
     val onAccent: Color,
     val isDark: Boolean,
     // How area colors are re-toned for this theme (HSL saturation factor and lightness).
@@ -35,7 +34,6 @@ val BlackPalette = LatelyPalette(
     inkSoft = Color(0xFFA3A0AA),
     line = Color(0xFF2C2C34),
     accent = Color(0xFFD7F26E),
-    accentShade = Color(0xFF9DB63A),
     onAccent = Color(0xFF15170B),
     isDark = true,
     petalSat = 0.88f,
@@ -50,7 +48,6 @@ val DuskPalette = LatelyPalette(
     inkSoft = Color(0xFFAAA2B9),
     line = Color(0xFF3B3548),
     accent = Color(0xFFF2BFAE),
-    accentShade = Color(0xFFC48C7A),
     onAccent = Color(0xFF2B1D18),
     isDark = true,
     petalSat = 0.52f,
@@ -65,7 +62,6 @@ val LightPalette = LatelyPalette(
     inkSoft = Color(0xFF68636C),
     line = Color(0xFFE6DCCB),
     accent = Color(0xFF2F6B40),
-    accentShade = Color(0xFF1D4729),
     onAccent = Color(0xFFFFFFFF),
     isDark = false,
     petalSat = 0.80f,
@@ -74,7 +70,6 @@ val LightPalette = LatelyPalette(
 
 /** The flower's face, the same in every theme. */
 val FaceYellow = Color(0xFFFFD166)
-val FaceShade = Color(0xFFE5A93C)
 val FaceInk = Color(0xFF2A2230)
 val CheekPink = Color(0xFFFF8FA8)
 val LeafGreen = Color(0xFF7CC97F)
@@ -89,7 +84,6 @@ fun paletteFor(mode: String): LatelyPalette = when (mode) {
 @Immutable
 data class AreaTone(
     val fill: Color,   // main petal / badge color
-    val shade: Color,  // the darker lip under poppy shapes
     val light: Color,  // highlights and liquid surface
     val empty: Color,  // unfilled part of a petal
     val line: Color    // outlines that must read on the background
@@ -104,10 +98,9 @@ fun LatelyPalette.tone(base: Color): AreaTone {
     val h = out[0]
     val s = out[1] * petalSat
     val fill = hsl(h, s, petalLight)
-    val shade = hsl(h, s * 1.05f, petalLight - 0.16f)
     val light = hsl(h, s * 0.85f, minOf(petalLight + 0.15f, 0.93f))
     val empty = lerp(surfaceHigh, fill, if (isDark) 0.2f else 0.28f)
-    return AreaTone(fill, shade, light, empty, if (isDark) light else shade)
+    return AreaTone(fill, light, empty, if (isDark) light else hsl(h, s * 1.05f, petalLight - 0.2f))
 }
 
 @Composable

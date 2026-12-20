@@ -1,13 +1,17 @@
 package com.lately.app.reminder
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
+import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -25,84 +29,78 @@ class ReminderWorker(
 ) : CoroutineWorker(context, workerParams) {
 
     override suspend fun doWork(): Result {
-        showNotification()
+        showNotification(inputData.getBoolean(KEY_PRIVATE, false))
         return Result.success()
     }
 
-    private fun showNotification() {
-        val channelId = "lately_daily_reminders"
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    private fun showNotification(private: Boolean) {
+        // Without the permission the system drops the notification anyway; skip the work.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                channelId,
-                "Daily Reflections",
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
+        val channelId = "lately_daily_reminders"
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.createNotificationChannel(
+            NotificationChannel(channelId, "Daily Reflections", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "Gentle prompts to pause and check in"
             }
-            notificationManager.createNotificationChannel(channel)
-        }
+        )
 
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
         val pendingIntent = PendingIntent.getActivity(
-            context,
-            0,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        // A private notification says nothing about what the app is for.
+        val title = if (private) "Lately" else "How are things lately?"
+        val text = if (private) "Something is waiting for you." else "Take a minute to check in with yourself."
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_lately)
-            .setContentTitle("How are things lately?")
-            .setContentText("Take 30 seconds to pause and reflect on your day.")
+            .setContentTitle(title)
+            .setContentText(text)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
+            .setVisibility(if (private) NotificationCompat.VISIBILITY_SECRET else NotificationCompat.VISIBILITY_PRIVATE)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
+        manager.notify(1001, notification)
+    }
 
-        notificationManager.notify(1001, notification)
+    companion object {
+        const val KEY_PRIVATE = "private"
     }
 }
 
 object ReminderScheduler {
-
     private const val WORK_NAME = "lately_daily_reminder_work"
 
-    fun scheduleReminder(context: Context, period: String) {
-        val workManager = WorkManager.getInstance(context)
+    /** The time of day a reminder fires, or null when reminders are off. */
+    fun timeFor(period: String, custom: String): LocalTime? = when (period) {
+        "MORNING" -> LocalTime.of(8, 30)
+        "AFTERNOON" -> LocalTime.of(13, 30)
+        "EVENING" -> LocalTime.of(20, 30)
+        "CUSTOM" -> runCatching { LocalTime.parse(custom) }.getOrDefault(LocalTime.of(20, 30))
+        else -> null
+    }
 
-        if (period == "NONE") {
+    fun schedule(context: Context, period: String, customTime: String, privateText: Boolean) {
+        val workManager = WorkManager.getInstance(context)
+        val time = timeFor(period, customTime)
+        if (time == null) {
             workManager.cancelUniqueWork(WORK_NAME)
             return
         }
-
-        val targetHour = when (period) {
-            "MORNING" -> 8
-            "AFTERNOON" -> 13
-            "EVENING" -> 20
-            else -> 20
-        }
-        val targetMinute = 30
-
         val now = LocalDateTime.now()
-        var targetTime = now.with(LocalTime.of(targetHour, targetMinute))
-        if (targetTime.isBefore(now)) {
-            targetTime = targetTime.plusDays(1)
-        }
+        var target = now.with(time)
+        if (target.isBefore(now)) target = target.plusDays(1)
 
-        val initialDelay = Duration.between(now, targetTime).toMinutes()
-
-        val workRequest = PeriodicWorkRequestBuilder<ReminderWorker>(24, TimeUnit.HOURS)
-            .setInitialDelay(initialDelay, TimeUnit.MINUTES)
+        val request = PeriodicWorkRequestBuilder<ReminderWorker>(24, TimeUnit.HOURS)
+            .setInitialDelay(Duration.between(now, target).toMinutes(), TimeUnit.MINUTES)
+            .setInputData(Data.Builder().putBoolean(ReminderWorker.KEY_PRIVATE, privateText).build())
             .build()
-
-        workManager.enqueueUniquePeriodicWork(
-            WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
-            workRequest
-        )
+        workManager.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 }

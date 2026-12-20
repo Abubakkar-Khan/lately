@@ -2,23 +2,27 @@ package com.lately.app.ui.checkin
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -32,8 +36,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,14 +60,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lately.app.data.model.LifeAreaEntity
+import com.lately.app.domain.FaceExpression
 import com.lately.app.domain.Insights
+import com.lately.app.domain.Mood
+import com.lately.app.domain.MoodContext
+import com.lately.app.domain.Strength
 import com.lately.app.domain.model.PetalData
 import com.lately.app.ui.components.ButtonStyle
-import com.lately.app.ui.components.ChunkySurface
+import com.lately.app.ui.components.ChoicePill
 import com.lately.app.ui.components.GlyphBlob
 import com.lately.app.ui.components.GlyphButton
 import com.lately.app.ui.components.LatelyButton
 import com.lately.app.ui.components.LatelyFlower
+import com.lately.app.ui.components.MoodBadge
+import com.lately.app.ui.components.SegmentedPills
+import com.lately.app.ui.components.bouncy
 import com.lately.app.ui.theme.AreaTone
 import com.lately.app.ui.theme.FaceInk
 import com.lately.app.ui.theme.FieldShape
@@ -92,7 +105,7 @@ fun CheckInFlowScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            // An empty tap handler stops touches from reaching the tab bar underneath.
+            // An empty tap handler stops touches from reaching the page underneath.
             .pointerInput(Unit) { detectTapGestures { } }
             .background(palette.bg)
             .statusBarsPadding()
@@ -100,10 +113,9 @@ fun CheckInFlowScreen(
             .imePadding()
             .padding(horizontal = 24.dp, vertical = 12.dp)
     ) {
-        // Top bar: close + progress
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            GlyphButton("close", "Close check-in", onClose, size = 44.dp)
-            if (!state.isDone && state.areas.isNotEmpty()) {
+            GlyphButton("close", "Close check-in", onClose)
+            if (!state.isDone) {
                 val steps = state.noteStep + 1
                 val progress by animateFloatAsState(
                     (state.step + 1f) / steps, if (motion) Motion.soft() else snap(), label = "progress"
@@ -111,42 +123,17 @@ fun CheckInFlowScreen(
                 Box(
                     Modifier
                         .weight(1f)
-                        .height(14.dp)
+                        .height(12.dp)
                         .background(palette.surfaceHigh, RoundedCornerShape(50))
                 ) {
                     Box(
                         Modifier
-                            .fillMaxWidth(progress.coerceIn(0.04f, 1f))
+                            .fillMaxWidth(progress.coerceIn(0.05f, 1f))
                             .fillMaxHeight()
                             .background(palette.accent, RoundedCornerShape(50))
-                    ) {
-                        // Duolingo-style shine along the top of the bar.
-                        Box(
-                            Modifier
-                                .padding(horizontal = 6.dp, vertical = 3.dp)
-                                .fillMaxWidth()
-                                .height(3.dp)
-                                .background(palette.onAccent.copy(alpha = 0.18f), RoundedCornerShape(50))
-                        )
-                    }
+                    )
                 }
             }
-        }
-
-        if (state.loaded && state.areas.isEmpty()) {
-            Column(
-                Modifier.weight(1f).fillMaxWidth(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text("Nothing to check in on yet.", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Add a part of life in You first.",
-                    style = MaterialTheme.typography.bodyLarge, color = palette.inkSoft, textAlign = TextAlign.Center
-                )
-            }
-            return@Column
         }
 
         Box(Modifier.weight(1f)) {
@@ -155,38 +142,49 @@ fun CheckInFlowScreen(
                     targetState = state.step,
                     transitionSpec = {
                         val dx = if (targetState > initialState) 1 else -1
-                        (fadeIn(Motion.enter()) + slideInHorizontally(Motion.glide()) { it / 5 * dx }) togetherWith
-                            (fadeOut(Motion.exit()) + slideOutHorizontally(Motion.glide()) { -it / 5 * dx })
+                        (fadeIn(Motion.enter()) + slideInHorizontally(Motion.glide()) { it / 6 * dx }) togetherWith
+                            (fadeOut(Motion.exit()) + slideOutHorizontally(Motion.glide()) { -it / 6 * dx })
                     },
                     label = "checkInStep"
                 ) { step ->
                     when {
+                        step == 0 -> MoodStep(
+                            state = state,
+                            onMood = viewModel::pickMood,
+                            onStrength = viewModel::setStrength,
+                            onContext = viewModel::toggleContext,
+                            onContinue = viewModel::next,
+                            onSaveNow = viewModel::save
+                        )
+
                         step < state.noteStep -> {
-                            val area = state.areas[step]
+                            val area = state.areas[step - 1]
                             AreaStep(
                                 area = area,
-                                index = step,
+                                index = step - 1,
                                 total = state.areas.size,
                                 score = state.scores[area.id],
-                                canGoBack = step > 0,
                                 onScore = { viewModel.setScore(area.id, it) },
                                 onNext = viewModel::next,
                                 onSkip = viewModel::next,
                                 onBack = { viewModel.back() }
                             )
                         }
+
                         step == state.noteStep -> NoteStep(
                             areas = state.areas,
                             scores = state.scores,
+                            mood = state.mood,
                             note = state.note,
                             saving = state.saving,
                             onNote = viewModel::setNote,
                             onSave = viewModel::save,
                             onBack = { viewModel.back() }
                         )
+
                         else -> DoneStep(
                             petals = state.areas.map { PetalData(it, state.scores[it.id] ?: 0) },
-                            average = Insights.overall(state.scores.values),
+                            expression = state.mood?.expression ?: FaceExpression.fromAverage(Insights.overall(state.scores.values)),
                             onDone = onClose
                         )
                     }
@@ -196,13 +194,114 @@ fun CheckInFlowScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MoodStep(
+    state: CheckInState,
+    onMood: (Mood) -> Unit,
+    onStrength: (Int) -> Unit,
+    onContext: (MoodContext) -> Unit,
+    onContinue: () -> Unit,
+    onSaveNow: () -> Unit
+) {
+    val palette = Lately.palette
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(Modifier.height(8.dp))
+            // Blossom wears whatever you pick.
+            LatelyFlower(
+                petals = state.areas.map { PetalData(it, state.scores[it.id] ?: 0) },
+                expression = state.mood?.expression ?: FaceExpression.Neutral,
+                modifier = Modifier.size(132.dp)
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "How are you arriving today?",
+                style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Pick what feels closest. It does not have to be perfect.",
+                style = MaterialTheme.typography.bodyLarge, color = palette.inkSoft, textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(18.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Mood.entries.forEach { mood ->
+                    val selected = state.mood == mood
+                    Column(
+                        Modifier
+                            .width(74.dp)
+                            .semantics { this.selected = selected; contentDescription = mood.label }
+                            .bouncy(role = Role.RadioButton, pressScale = 0.92f) { onMood(mood) },
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        MoodBadge(mood, 62.dp, selected = selected)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            mood.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (selected) palette.ink else palette.inkSoft,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+            AnimatedVisibility(
+                visible = state.mood != null,
+                enter = expandVertically(Motion.enter()) + fadeIn(Motion.enter()),
+                exit = shrinkVertically(Motion.exit()) + fadeOut(Motion.exit())
+            ) {
+                Column(Modifier.fillMaxWidth().padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("How strong?", style = MaterialTheme.typography.titleMedium)
+                    SegmentedPills(
+                        options = Strength.entries.map { it.label },
+                        selected = Strength.fromLevel(state.strength).ordinal,
+                        onSelect = { onStrength(Strength.entries[it].level) }
+                    )
+                    Text("What is it about? (optional)", style = MaterialTheme.typography.titleMedium)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        MoodContext.entries.forEach { c ->
+                            ChoicePill(c.label, selected = c in state.contexts, onClick = { onContext(c) })
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (state.mood != null) {
+                LatelyButton("Save now", onSaveNow, style = ButtonStyle.Soft, modifier = Modifier.weight(1f))
+            }
+            LatelyButton(
+                if (state.mood == null) "Skip" else "Add more",
+                onContinue,
+                style = if (state.mood == null) ButtonStyle.Soft else ButtonStyle.Primary,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
 @Composable
 private fun AreaStep(
     area: LifeAreaEntity,
     index: Int,
     total: Int,
     score: Int?,
-    canGoBack: Boolean,
     onScore: (Int) -> Unit,
     onNext: () -> Unit,
     onSkip: () -> Unit,
@@ -214,14 +313,10 @@ private fun AreaStep(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GlyphBlob(area.iconKey, tone.fill, 44.dp, seed = area.name.length + 2, alive = true, shade = tone.shade)
-            Text(
-                "${index + 1} of $total",
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.inkSoft
-            )
+            GlyphBlob(area.iconKey, tone.fill, 44.dp, seed = area.name.length + 2, alive = true)
+            Text("${index + 1} of $total", style = MaterialTheme.typography.labelSmall, color = palette.inkSoft)
         }
         Spacer(Modifier.height(10.dp))
         Text(area.name, style = MaterialTheme.typography.displayMedium, textAlign = TextAlign.Center, maxLines = 2)
@@ -244,7 +339,7 @@ private fun AreaStep(
 
         AnimatedContent(
             targetState = score,
-            transitionSpec = { (fadeIn(Motion.enter()) + scaleIn(Motion.jelly(), initialScale = 0.85f)) togetherWith fadeOut(Motion.exit()) },
+            transitionSpec = { (fadeIn(Motion.enter()) + scaleIn(Motion.soft(), initialScale = 0.9f)) togetherWith fadeOut(Motion.exit()) },
             label = "scoreLabel"
         ) { s ->
             Text(
@@ -261,7 +356,7 @@ private fun AreaStep(
         }
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (canGoBack) GlyphButton("back", "Previous area", onBack, size = 52.dp)
+            GlyphButton("back", "Previous", onBack)
             LatelyButton("Skip", onSkip, style = ButtonStyle.Soft, modifier = Modifier.weight(1f))
             LatelyButton("Next", onNext, enabled = score != null, modifier = Modifier.weight(1.4f))
         }
@@ -279,20 +374,16 @@ private fun StepPill(
 ) {
     val palette = Lately.palette
     val fill by animateColorAsState(if (selected) tone.fill else palette.surface, Motion.color(), label = "stepFill")
-    val lip by animateColorAsState(if (selected) tone.shade else palette.line, Motion.color(), label = "stepLip")
     val text by animateColorAsState(if (selected) FaceInk else palette.ink, Motion.color(), label = "stepText")
-    ChunkySurface(
-        color = fill,
-        lipColor = lip,
-        shape = RoundedCornerShape(16.dp),
-        onClick = onClick,
-        role = Role.RadioButton,
-        border = if (selected) null else palette.line,
-        modifier = modifier.semantics { this.selected = selected; contentDescription = "$level of 5, ${ScoreLabels[level - 1]}" }
+    Box(
+        modifier = modifier
+            .height(52.dp)
+            .semantics { this.selected = selected; contentDescription = "$level of 5, ${ScoreLabels[level - 1]}" }
+            .bouncy(role = Role.RadioButton, onClick = onClick)
+            .background(fill, RoundedCornerShape(16.dp)),
+        contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
-            Text("$level", style = MaterialTheme.typography.headlineSmall, color = text)
-        }
+        Text("$level", style = MaterialTheme.typography.headlineSmall, color = text)
     }
 }
 
@@ -300,6 +391,7 @@ private fun StepPill(
 private fun NoteStep(
     areas: List<LifeAreaEntity>,
     scores: Map<String, Int>,
+    mood: Mood?,
     note: String,
     saving: Boolean,
     onNote: (String) -> Unit,
@@ -308,19 +400,19 @@ private fun NoteStep(
 ) {
     val palette = Lately.palette
     Column(Modifier.fillMaxSize()) {
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             LatelyFlower(
                 petals = areas.map { PetalData(it, scores[it.id] ?: 0) },
-                faceAverage = Insights.overall(scores.values),
-                modifier = Modifier.size(150.dp)
+                expression = mood?.expression ?: FaceExpression.fromAverage(Insights.overall(scores.values)),
+                modifier = Modifier.size(140.dp)
             )
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
         Text("Anything to remember?", style = MaterialTheme.typography.displayMedium)
         Spacer(Modifier.height(6.dp))
         Text("Optional. Stays on this phone.", style = MaterialTheme.typography.bodyLarge, color = palette.inkSoft)
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
         BasicTextField(
             value = note,
             onValueChange = onNote,
@@ -332,7 +424,6 @@ private fun NoteStep(
                     Modifier
                         .fillMaxWidth()
                         .background(palette.surface, FieldShape)
-                        .border(1.5.dp, palette.line, FieldShape)
                         .padding(18.dp)
                 ) {
                     if (note.isEmpty()) {
@@ -350,7 +441,7 @@ private fun NoteStep(
         )
         Spacer(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton("back", "Previous", onBack, size = 52.dp)
+            GlyphButton("back", "Previous", onBack)
             LatelyButton(
                 text = if (saving) "Saving" else "Save check-in",
                 onClick = onSave,
@@ -366,17 +457,19 @@ private fun NoteStep(
 @Composable
 private fun DoneStep(
     petals: List<PetalData>,
-    average: Float?,
+    expression: FaceExpression,
     onDone: () -> Unit
 ) {
     val palette = Lately.palette
+    val bloomKey = remember { "done-${System.nanoTime()}" }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.weight(0.6f))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Confetti(petals.map { palette.tone(it.color) }, Modifier.size(340.dp))
             LatelyFlower(
                 petals = petals,
-                faceAverage = average,
+                expression = expression,
+                bloomKey = bloomKey,
                 celebrateKey = Unit,
                 hopOnAppear = true,
                 modifier = Modifier.size(260.dp)
@@ -396,8 +489,8 @@ private fun DoneStep(
 }
 
 /**
- * Petal-colored confetti: soft rounded bits burst out on arcs, slow down (slow out),
- * tumble and fall under gravity, then fade. Plays once.
+ * Petal-colored confetti: flat bits burst out on arcs, slow down (slow out), tumble and
+ * fall under gravity, then fade. Plays once.
  */
 @Composable
 private fun Confetti(tones: List<AreaTone>, modifier: Modifier = Modifier) {

@@ -29,20 +29,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.lately.app.data.model.UserEntity
 import com.lately.app.domain.model.WeekDot
 import com.lately.app.ui.components.AreaDetailSheet
 import com.lately.app.ui.components.ButtonStyle
+import com.lately.app.ui.components.GlyphIcon
 import com.lately.app.ui.components.LatelyButton
 import com.lately.app.ui.components.LatelyCard
 import com.lately.app.ui.components.LatelyFlower
+import com.lately.app.ui.components.MoodBadge
 import com.lately.app.ui.components.OnResume
-import com.lately.app.ui.components.SectionLabel
 import com.lately.app.ui.components.reveal
 import com.lately.app.ui.theme.Lately
 import com.lately.app.ui.theme.Motion
@@ -58,9 +59,10 @@ import java.util.Locale
 @Composable
 fun TodayScreen(
     viewModel: TodayViewModel,
-    userName: String,
+    user: UserEntity,
     celebrateKey: Int,
-    onStartCheckIn: () -> Unit
+    onStartCheckIn: () -> Unit,
+    onOpenLately: () -> Unit
 ) {
     val palette = Lately.palette
     val ui by viewModel.ui.collectAsState()
@@ -84,11 +86,7 @@ fun TodayScreen(
                 color = palette.inkSoft
             )
             Spacer(Modifier.height(4.dp))
-            Text(
-                "${greeting()}, $userName",
-                style = MaterialTheme.typography.displayMedium,
-                maxLines = 2
-            )
+            Text("${greeting()}, ${user.name}", style = MaterialTheme.typography.displayMedium, maxLines = 2)
         }
 
         val state = ui
@@ -96,7 +94,8 @@ fun TodayScreen(
             Box(Modifier.fillMaxWidth().padding(top = 4.dp).reveal(1), contentAlignment = Alignment.Center) {
                 LatelyFlower(
                     petals = state.petals,
-                    faceAverage = state.faceAverage,
+                    expression = state.expression,
+                    bloomKey = "today",
                     modifier = Modifier.fillMaxWidth(0.92f),
                     selectedAreaId = detail?.area?.id,
                     celebrateKey = celebrateKey.takeIf { it > 0 },
@@ -108,10 +107,24 @@ fun TodayScreen(
                 modifier = Modifier.fillMaxWidth().reveal(2),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                val mood = state.mood
+                if (mood != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    ) {
+                        MoodBadge(mood, 36.dp, selected = true)
+                        Text(
+                            "Feeling ${mood.label.lowercase()}, ${state.strength.label.lowercase()}",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                }
                 val (headline, sub) = when {
                     state.petals.isEmpty() -> "Your flower is waiting." to "Add a part of life in You to grow your first petal."
                     state.checkedInToday -> "That's today, done." to "Tap a petal to see how its week went."
-                    else -> "How's life lately?" to "Fill each petal with how much time it got. About a minute."
+                    else -> "How's life lately?" to "Tell Blossom how you feel and where your time went. About a minute."
                 }
                 AnimatedContent(
                     targetState = headline to sub,
@@ -127,28 +140,29 @@ fun TodayScreen(
                     }
                 }
                 Spacer(Modifier.height(22.dp))
-                if (state.petals.isNotEmpty()) {
-                    LatelyButton(
-                        text = if (state.checkedInToday) "Update today" else "Check in",
-                        onClick = onStartCheckIn,
-                        style = if (state.checkedInToday) ButtonStyle.Soft else ButtonStyle.Primary,
-                        glyph = if (state.checkedInToday) null else "plus",
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                LatelyButton(
+                    text = if (state.checkedInToday) "Update today" else "Check in",
+                    onClick = onStartCheckIn,
+                    style = if (state.checkedInToday) ButtonStyle.Soft else ButtonStyle.Primary,
+                    glyph = if (state.checkedInToday) null else "plus",
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             Spacer(Modifier.height(28.dp))
 
-            LatelyCard(Modifier.reveal(3)) {
+            LatelyCard(Modifier.reveal(3), onClick = onOpenLately) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        SectionLabel("This week", Modifier.weight(1f))
-                        Text(
-                            "${state.daysThisWeek} of 7 days",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = palette.inkSoft
-                        )
+                        Column(Modifier.weight(1f)) {
+                            Text("This week", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "${state.daysThisWeek} of 7 days, tap for Lately",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = palette.inkSoft
+                            )
+                        }
+                        GlyphIcon("chevron", palette.inkSoft, size = 20.dp)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         state.week.forEachIndexed { index, dot -> WeekBlob(dot, index) }
@@ -163,7 +177,7 @@ fun TodayScreen(
     detail?.let { AreaDetailSheet(detail = it, onDismiss = viewModel::dismissArea) }
 }
 
-/** One day: an outlined blob when empty; a filled blob that pops in when checked in. */
+/** One day: a muted blob when empty; a filled blob that pops in when checked in. */
 @Composable
 private fun WeekBlob(dot: WeekDot, index: Int) {
     val palette = Lately.palette
@@ -177,7 +191,7 @@ private fun WeekBlob(dot: WeekDot, index: Int) {
             pop.animateTo(1f, Motion.enter(520))
         } else pop.snapTo(1f)
     }
-    val description = "${dot.label}: " + (average?.let { "checked in" } ?: "no check-in")
+    val description = "${dot.label}: " + (if (average != null) "checked in" else "no check-in")
     Column(
         modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -186,14 +200,14 @@ private fun WeekBlob(dot: WeekDot, index: Int) {
         Canvas(Modifier.size(36.dp)) {
             val s = size.width
             if (average == null) {
-                drawPath(blobPath(s, s, index + 2), palette.line, style = Stroke(1.5.dp.toPx()))
+                drawPath(blobPath(s, s, index + 2), palette.surfaceHigh)
             } else {
-                val k = overshoot(pop.value)
-                val d = s * k
+                val d = s * overshoot(pop.value)
                 val o = (s - d) / 2f
-                val alpha = 0.35f + 0.65f * ((average - 1f) / 4f)
-                translate(o, o + 2.dp.toPx() * k) { drawPath(blobPath(d, d, index + 2), palette.accentShade.copy(alpha = alpha)) }
-                translate(o, o) { drawPath(blobPath(d, d, index + 2), palette.accent.copy(alpha = alpha)) }
+                val alpha = 0.4f + 0.6f * ((average - 1f) / 4f)
+                translate(o, o) {
+                    drawPath(blobPath(d, d, index + 2), palette.accent.copy(alpha = alpha))
+                }
             }
         }
         Text(

@@ -7,7 +7,9 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 
 /**
  * Every duration, spring and easing in the app lives here.
@@ -29,7 +31,10 @@ object Motion {
     const val MaxStagger = 4
 
     /** Presses: a little give and a gentle rebound. */
-    fun <T> tactile(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.52f, stiffness = 420f)
+    fun <T> tactile(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.6f, stiffness = 520f)
+
+    /** Fills and levels: glides in and settles with at most a whisper of overshoot. */
+    fun <T> fill(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.86f, stiffness = 120f)
 
     /** Larger movement (indicators, sizes): settles slowly with a hint of overshoot. */
     fun <T> soft(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.78f, stiffness = 180f)
@@ -48,13 +53,22 @@ object Motion {
     fun <T> color(): FiniteAnimationSpec<T> = tween(Standard, easing = EaseInOut)
 }
 
-/** False when the user turned animations off in system settings. */
+/** False when animations are off in system settings or in Lately's own Accessibility settings. */
 @Composable
 fun rememberMotionEnabled(): Boolean {
     val context = LocalContext.current
-    return remember {
+    val systemOn = remember {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
     }
+    return systemOn && !LocalReduceMotion.current
+}
+
+/** A light tick, or nothing when haptics are off (the default). */
+@Composable
+fun rememberTick(): () -> Unit {
+    val haptic = LocalHapticFeedback.current
+    val enabled = LocalHapticsEnabled.current
+    return remember(haptic, enabled) { { if (enabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } }
 }
 
 /** Ease-out-back: reaches 1 with a small overshoot. */

@@ -198,6 +198,113 @@ private fun DrawScope.drawGlyph(key: String, color: Color, w: Float) {
             }, color, style = stroke)
         }
 
+        "journal" -> {
+            drawPath(Path().apply {
+                addRoundRect(RoundRect(Rect(5f, 3.5f, 19f, 20.5f), CornerRadius(3f)))
+            }, color, style = stroke)
+            line(color, w, 9f, 3.5f, 9f, 20.5f)
+            line(color, w, 12.5f, 8.5f, 16f, 8.5f)
+            line(color, w, 12.5f, 12.5f, 16f, 12.5f)
+        }
+
+        "memories" -> {
+            drawPath(Path().apply {
+                addRoundRect(RoundRect(Rect(3.5f, 5f, 20.5f, 19f), CornerRadius(3.5f)))
+                moveTo(3.8f, 16.5f); lineTo(9f, 11.5f); lineTo(13f, 15.2f); lineTo(16f, 12.8f); lineTo(20.2f, 16.8f)
+            }, color, style = stroke)
+            drawCircle(color, radius = 1.5f, center = Offset(16.2f, 9.2f))
+        }
+
+        "pencil" -> {
+            drawPath(Path().apply {
+                moveTo(5f, 19f); lineTo(5.9f, 15f); lineTo(15.6f, 5.3f); lineTo(18.7f, 8.4f)
+                lineTo(9f, 18.1f); close()
+            }, color, style = stroke)
+            line(color, w, 13.6f, 7.4f, 16.6f, 10.4f)
+        }
+
+        "gear" -> {
+            drawCircle(color, radius = 3.2f, center = Offset(12f, 12f), style = stroke)
+            drawCircle(color, radius = 7f, center = Offset(12f, 12f), style = stroke)
+            for (i in 0 until 8) {
+                val a = (PI / 4 * i).toFloat()
+                line(color, w + 0.4f, 12f + 7f * cos(a), 12f + 7f * sin(a), 12f + 9.6f * cos(a), 12f + 9.6f * sin(a))
+            }
+        }
+
+        "chevron" -> drawPath(Path().apply {
+            moveTo(9f, 5f); lineTo(16f, 12f); lineTo(9f, 19f)
+        }, color, style = stroke)
+
+        "download" -> {
+            drawPath(Path().apply {
+                moveTo(12f, 4f); lineTo(12f, 15f)
+                moveTo(7.5f, 10.8f); lineTo(12f, 15.3f); lineTo(16.5f, 10.8f)
+            }, color, style = stroke)
+            line(color, w, 5f, 19.5f, 19f, 19.5f)
+        }
+
+        "shield" -> drawPath(Path().apply {
+            moveTo(12f, 3.5f); lineTo(19f, 6.5f); lineTo(19f, 11.5f)
+            cubicTo(19f, 16f, 15.5f, 19f, 12f, 20.5f)
+            cubicTo(8.5f, 19f, 5f, 16f, 5f, 11.5f)
+            lineTo(5f, 6.5f); close()
+        }, color, style = stroke)
+
+        "textsize" -> {
+            drawPath(Path().apply {
+                moveTo(3f, 19f); lineTo(8f, 6f); lineTo(13f, 19f)
+                moveTo(4.9f, 14.5f); lineTo(11.1f, 14.5f)
+                moveTo(14.8f, 19f); lineTo(18f, 11.5f); lineTo(21.2f, 19f)
+                moveTo(16f, 16.6f); lineTo(20f, 16.6f)
+            }, color, style = stroke)
+        }
+
+        "bell" -> {
+            drawPath(Path().apply {
+                moveTo(6f, 17f)
+                cubicTo(6f, 17f, 7f, 15.5f, 7f, 11f)
+                cubicTo(7f, 7.5f, 9.2f, 5.5f, 12f, 5.5f)
+                cubicTo(14.8f, 5.5f, 17f, 7.5f, 17f, 11f)
+                cubicTo(17f, 15.5f, 18f, 17f, 18f, 17f)
+                close()
+                moveTo(10f, 19.8f); quadraticBezierTo(12f, 21.8f, 14f, 19.8f)
+            }, color, style = stroke)
+            line(color, w, 12f, 3.5f, 12f, 5.5f)
+        }
+
+        "palette" -> {
+            drawCircle(color, radius = 8.5f, center = Offset(12f, 12f), style = stroke)
+            drawCircle(color, radius = 1.2f, center = Offset(8.2f, 10.8f))
+            drawCircle(color, radius = 1.2f, center = Offset(12f, 7.6f))
+            drawCircle(color, radius = 1.2f, center = Offset(15.8f, 10.8f))
+            drawCircle(color, radius = 1.2f, center = Offset(15.2f, 15.2f))
+        }
+
+        "eye" -> {
+            drawPath(Path().apply {
+                moveTo(2.8f, 12f)
+                cubicTo(6f, 6.5f, 18f, 6.5f, 21.2f, 12f)
+                cubicTo(18f, 17.5f, 6f, 17.5f, 2.8f, 12f)
+                close()
+            }, color, style = stroke)
+            drawCircle(color, radius = 3f, center = Offset(12f, 12f), style = stroke)
+        }
+
+        "info" -> {
+            drawCircle(color, radius = 9f, center = Offset(12f, 12f), style = stroke)
+            line(color, w, 12f, 11f, 12f, 16.5f)
+            drawCircle(color, radius = 1.1f, center = Offset(12f, 7.9f))
+        }
+
+        "calendar" -> {
+            drawPath(Path().apply {
+                addRoundRect(RoundRect(Rect(4f, 5.5f, 20f, 20f), CornerRadius(3.5f)))
+            }, color, style = stroke)
+            line(color, w, 4f, 10f, 20f, 10f)
+            line(color, w, 8f, 3.5f, 8f, 7f)
+            line(color, w, 16f, 3.5f, 16f, 7f)
+        }
         else -> drawCircle(color, radius = 6f, center = Offset(12f, 12f), style = stroke)
     }
 }

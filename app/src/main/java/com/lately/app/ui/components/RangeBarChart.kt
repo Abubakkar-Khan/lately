@@ -78,12 +78,11 @@ fun RangeBarChart(
             val s = overshoot(t, 1.1f)
             if (b.score == null) {
                 val dot = min(barW, 7.dp.toPx())
-                drawCircle(palette.line, dot / 2f, Offset(x + barW / 2f, h - dot / 2f))
+                drawCircle(palette.surfaceHigh, dot / 2f, Offset(x + barW / 2f, h - dot / 2f))
             } else {
                 drawRoundRect(tone.empty, Offset(x, 0f), Size(barW, h), radius)
                 val barH = max(barW, h * (b.score / 5f) * s)
-                drawRoundRect(tone.shade, Offset(x, h - barH), Size(barW, barH), radius)
-                drawRoundRect(tone.fill, Offset(x, h - barH), Size(barW, barH - min(3.dp.toPx(), barH / 4f)), radius)
+                drawRoundRect(tone.fill, Offset(x, h - barH), Size(barW, barH), radius)
             }
             if (i % labelEvery == 0 || b.isCurrent) {
                 val layout = measurer.measure(

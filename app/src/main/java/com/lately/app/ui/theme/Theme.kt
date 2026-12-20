@@ -11,10 +11,14 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 
 val LocalPalette = staticCompositionLocalOf { BlackPalette }
+val LocalReduceMotion = staticCompositionLocalOf { false }
+val LocalHapticsEnabled = staticCompositionLocalOf { false }
 
 /** Access to the current palette: `Lately.palette.ink`. */
 object Lately {
@@ -25,6 +29,10 @@ object Lately {
 @Composable
 fun LatelyTheme(
     themeMode: String = "DARK",
+    textScale: Float = 1f,
+    reduceMotion: Boolean = false,
+    haptics: Boolean = false,
+    look: FlowerLook = FlowerLook.Default,
     content: @Composable () -> Unit
 ) {
     val palette = paletteFor(themeMode)
@@ -61,7 +69,17 @@ fun LatelyTheme(
         }
     }
 
-    CompositionLocalProvider(LocalPalette provides palette) {
+    // The in-app text size multiplies the system font scale, so both settings are respected.
+    val base = LocalDensity.current
+    val density = Density(base.density, base.fontScale * textScale)
+
+    CompositionLocalProvider(
+        LocalPalette provides palette,
+        LocalReduceMotion provides reduceMotion,
+        LocalHapticsEnabled provides haptics,
+        LocalFlowerLook provides look,
+        LocalDensity provides density
+    ) {
         MaterialTheme(colorScheme = colorScheme, typography = Typography) {
             Surface(color = palette.bg, contentColor = palette.ink, content = content)
         }

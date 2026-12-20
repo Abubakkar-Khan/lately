@@ -15,6 +15,6 @@ class LatelyApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         database = LatelyDatabase.getInstance(this)
-        repository = LatelyRepository(database)
+        repository = LatelyRepository(database, filesDir)
     }
 }

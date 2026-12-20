@@ -1,14 +1,15 @@
-package com.lately.app
+﻿package com.lately.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.lately.app.domain.model.Session
 import com.lately.app.ui.navigation.LatelyNavHost
+import com.lately.app.ui.theme.FlowerLook
 import com.lately.app.ui.theme.LatelyTheme
 
 class MainActivity : ComponentActivity() {
@@ -20,10 +21,19 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("lately", MODE_PRIVATE)
         setContent {
             val session by repository.sessionFlow().collectAsState(initial = Session.Loading)
-            val themeMode = (session as? Session.Ready)?.user?.themeMode ?: prefs.getString("theme", "DARK")!!
-            LaunchedEffect(themeMode) { prefs.edit().putString("theme", themeMode).apply() }
-            LatelyTheme(themeMode = themeMode) {
-                LatelyNavHost(repository = repository, session = session)
+            val user = (session as? Session.Ready)?.user
+            val cachedTheme = prefs.getString("theme", "DARK") ?: "DARK"
+            val themeMode = user?.themeMode ?: cachedTheme
+            LaunchedEffect(user?.themeMode) { user?.themeMode?.let { prefs.edit().putString("theme", it).apply() } }
+
+            LatelyTheme(
+                themeMode = themeMode,
+                textScale = user?.textScale ?: 1f,
+                reduceMotion = user?.reduceMotion ?: false,
+                haptics = user?.haptics ?: false,
+                look = user?.let { FlowerLook.parse(it.petalShape, it.faceStyle, it.accessory, it.faceColor) } ?: FlowerLook.Default
+            ) {
+                LatelyNavHost(repository = repository, session = session, initialTheme = cachedTheme)
             }
         }
     }

@@ -10,8 +10,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,11 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -34,29 +32,36 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import com.lately.app.domain.Insights
+import androidx.compose.ui.unit.dp
+import com.lately.app.data.model.LifeAreaEntity
+import com.lately.app.domain.FaceExpression
+import com.lately.app.domain.Mood
 import com.lately.app.domain.model.PetalData
 import com.lately.app.ui.theme.AreaTone
-import com.lately.app.ui.theme.CheekPink
 import com.lately.app.ui.theme.FaceInk
-import com.lately.app.ui.theme.FaceShade
-import com.lately.app.ui.theme.FaceYellow
+import com.lately.app.ui.theme.FlowerLook
 import com.lately.app.ui.theme.Lately
+import com.lately.app.ui.theme.LocalFlowerLook
 import com.lately.app.ui.theme.Motion
-import com.lately.app.ui.theme.blobPath
+import com.lately.app.ui.theme.PetalShape
 import com.lately.app.ui.theme.overshoot
 import com.lately.app.ui.theme.rememberMotionEnabled
+import com.lately.app.ui.theme.rememberTick
 import com.lately.app.ui.theme.tone
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
 private const val TwoPi = (2 * PI).toFloat()
+
+/** Which blooms already played in this app session, so they happen once, not on every visit. */
+private object BloomHistory {
+    val played = mutableSetOf<String>()
+}
 
 private class PetalAnim(
     val level: Animatable<Float, AnimationVector1D>,
@@ -65,47 +70,57 @@ private class PetalAnim(
 )
 
 /**
- * Blossom, the companion. One fixed-size petal per life area; a petal never grows or
- * shrinks. How much time an area got shows as colored liquid filling the petal, with
- * faint marks at each score step. The face reacts to the overall level and never frowns.
+ * Blossom, the companion. One fixed-size petal per life area, and a petal never grows or
+ * shrinks. How much time an area got shows as flat color filling the petal from the bottom.
+ * The face mirrors today's mood, or the overall level when no mood was picked.
  *
- * Motion follows the classic principles: the bloom unfurls along arcs with overshoot
- * (anticipation, arcs, slow out), liquid sloshes on a soft spring (follow-through),
- * petals sway out of phase (overlapping action), the face blinks and its eyes drift
- * (secondary action), a poke squashes it (squash and stretch) and a save makes it hop.
+ * Everything that moves is a transform or a number read at draw time, and the petal shapes are
+ * built once per size, so it stays smooth even with ten petals. Motion uses the classic
+ * principles: arcs and overshoot as it blooms, anticipation before the save hop, follow-through
+ * as petals settle, petals swaying out of phase, and blinking eyes as secondary action.
+ *
+ * @param bloomKey the bloom plays the first time this key is seen in a session; null never blooms.
  */
 @Composable
 fun LatelyFlower(
     petals: List<PetalData>,
-    faceAverage: Float?,
+    expression: FaceExpression,
     modifier: Modifier = Modifier,
+    bloomKey: String? = null,
     selectedAreaId: String? = null,
     celebrateKey: Any? = null,
     hopOnAppear: Boolean = false,
+    look: FlowerLook = LocalFlowerLook.current,
     onPetalClick: ((String) -> Unit)? = null
 ) {
     val palette = Lately.palette
     val motion = rememberMotionEnabled()
     val scope = rememberCoroutineScope()
+    val tick = rememberTick()
 
-    // Bloom plays once, when the flower first appears.
-    val bloom = remember { Animatable(if (motion) 0f else 1f) }
+    // Bloom plays once per key per session.
+    val playBloom = motion && bloomKey != null && bloomKey !in BloomHistory.played
+    val bloom = remember { Animatable(if (playBloom) 0f else 1f) }
     LaunchedEffect(Unit) {
-        if (motion) bloom.animateTo(1f, tween(Motion.Bloom, easing = LinearEasing))
+        if (playBloom) {
+            bloom.animateTo(1f, tween(Motion.Bloom, easing = LinearEasing))
+            BloomHistory.played += bloomKey!!
+        }
     }
 
-    val anims = petals.mapIndexed { index, petal ->
+    val anims = petals.map { petal ->
         key(petal.area.id) {
             val target = petal.score / 5f
-            val level = remember { Animatable(if (motion) 0f else target) }
+            val level = remember { Animatable(if (playBloom) 0f else target) }
             val first = remember { booleanArrayOf(true) }
             LaunchedEffect(target, motion) {
                 if (!motion) {
                     level.snapTo(target)
                 } else {
-                    if (first[0]) delay(420L + index * 60L)
+                    // One shared delay so every petal fills together once the bloom has opened.
+                    if (first[0] && playBloom) delay(500)
                     first[0] = false
-                    level.animateTo(target, Motion.jelly())
+                    level.animateTo(target, Motion.fill())
                 }
             }
             val lift = animateFloatAsState(
@@ -117,7 +132,6 @@ fun LatelyFlower(
         }
     }
 
-    // Poke (tap the face) and hop (on save) are spring impulses that settle back to 0.
     val poke = remember { Animatable(0f) }
     val hop = remember { Animatable(0f) }
     val initialKey = remember { celebrateKey }
@@ -138,9 +152,7 @@ fun LatelyFlower(
     val blink = idle.animateFloat(
         0f, 1f, infiniteRepeatable(tween(4300, easing = LinearEasing), RepeatMode.Restart), label = "blink"
     )
-    val mood = animateFloatAsState(
-        Insights.mood(faceAverage), if (motion) Motion.soft() else snap(), label = "mood"
-    )
+    val face = rememberAnimatedExpression(expression)
 
     val tones = petals.map { palette.tone(it.color) }
     val currentPetals = rememberUpdatedState(petals)
@@ -154,7 +166,7 @@ fun LatelyFlower(
         }
     }
 
-    Canvas(
+    Spacer(
         modifier = modifier
             .aspectRatio(1f)
             .semantics { contentDescription = description }
@@ -166,6 +178,7 @@ fun LatelyFlower(
                     val radius = min(size.width, size.height) / 2f
                     val dist = d.getDistance()
                     if (dist < radius * 0.27f) {
+                        tick()
                         if (motion) scope.launch { poke.animateTo(0f, Motion.jelly(), initialVelocity = 7f) }
                     } else if (list.isNotEmpty() && dist <= radius) {
                         val angle = Math.toDegrees(atan2(d.y.toDouble(), d.x.toDouble())) + 90.0
@@ -174,90 +187,104 @@ fun LatelyFlower(
                         currentAnims.value.getOrNull(index)?.let { a ->
                             if (motion) scope.launch { a.wiggle.animateTo(0f, Motion.jelly(), initialVelocity = 9f) }
                         }
+                        tick()
                         currentClick.value?.invoke(list[index].area.id)
                     }
                 }
             }
-    ) {
-        val r = min(size.width, size.height) / 2f * 0.96f
-        val c = Offset(size.width / 2f, size.height / 2f)
-        val n = max(petals.size, 1)
-        val b = bloom.value
-        val p = if (motion) sway.value else 0f
-        val hopV = hop.value
-        val lip = r * 0.035f
+            .drawWithCache {
+                // Built once per size or data change, never per frame.
+                val r = min(size.width, size.height) / 2f * 0.96f
+                val c = Offset(size.width / 2f, size.height / 2f)
+                val n = max(petals.size, 1)
+                val rIn = r * 0.2f
+                val len = r * 0.98f - rIn
+                val halfW = min(r * 0.4f, r * 0.62f * sin(PI / max(n, 3)).toFloat())
+                val paths = petals.indices.map { i ->
+                    petalPath(
+                        look.shape, rIn, len,
+                        halfW * (1f + 0.06f * sin(i * 2.1f + 0.5f)),
+                        r * 0.03f * sin(i * 2.3f + 1f)
+                    )
+                }
 
-        // Whole-body breath plus the hop.
-        val breathe = 1f + 0.012f * sin(p * 1.6f)
-        val bodyY = -max(hopV, 0f) * r * 0.1f
+                onDrawBehind {
+                    val b = bloom.value
+                    val p = if (motion) sway.value else 0f
+                    val hopV = hop.value
+                    val breathe = 1f + 0.012f * sin(p * 1.6f)
+                    val bodyY = -max(hopV, 0f) * r * 0.1f
 
-        val rIn = r * 0.2f
-        val len = r * 0.98f - rIn
-        val halfW = min(r * 0.4f, r * 0.62f * sin(PI / max(n, 3)).toFloat())
+                    petals.indices.forEach { i ->
+                        val a = anims[i]
+                        val start = 0.12f + 0.42f * i / n
+                        val t = ((b - start) / 0.42f).coerceIn(0f, 1f)
+                        val unfurl = (1f - Motion.EaseOut.transform(t)) * -34f
+                        val swing = if (motion) 2.6f * sin(p + i * 0.85f) else 0f
+                        val angle = 360f * i / n + unfurl + swing + a.wiggle.value * 9f
+                        val scale = overshoot(t) * (1f + 0.07f * max(hopV, 0f)) * breathe
+                        withTransform({
+                            translate(c.x, c.y + bodyY - a.lift.value * r * 0.05f)
+                            rotate(angle, Offset.Zero)
+                            scale(scale, scale, Offset.Zero)
+                        }) {
+                            drawPetal(
+                                paths[i], tones[i], a.level.value, rIn, len, halfW,
+                                selected = petals[i].area.id == selectedAreaId, ink = palette.ink
+                            )
+                        }
+                    }
 
-        val transforms = petals.indices.map { i ->
-            val start = 0.12f + 0.42f * i / n
-            val t = ((b - start) / 0.42f).coerceIn(0f, 1f)
-            val unfurl = (1f - Motion.EaseOut.transform(t)) * -34f
-            val swing = if (motion) 2.6f * sin(p + i * 0.85f) else 0f
-            val wiggle = anims[i].wiggle.value * 9f
-            val pop = 1f + 0.07f * max(hopV, 0f)
-            PetalTransform(
-                angle = 360f * i / n + unfurl + swing + wiggle,
-                scale = overshoot(t) * pop * breathe,
-                lift = anims[i].lift.value * r * 0.05f,
-                path = petalPath(rIn, len, halfW * (1f + 0.06f * sin(i * 2.1f + 0.5f)), r * 0.03f * sin(i * 2.3f + 1f))
-            )
-        }
-
-        // Pass 1: the darker lip under every petal gives the poppy, sticker-like depth.
-        transforms.forEachIndexed { i, tr ->
-            withPetal(c.x, c.y + lip + bodyY, tr) { drawPath(tr.path, tones[i].shade) }
-        }
-        // Pass 2: petals with their liquid.
-        transforms.forEachIndexed { i, tr ->
-            withPetal(c.x, c.y + bodyY, tr) {
-                drawPetal(
-                    tr.path, tones[i], anims[i].level.value, rIn, len, halfW,
-                    wavePhase = p * 2.2f + i * 1.7f,
-                    selected = petals[i].area.id == selectedAreaId,
-                    ink = palette.ink
-                )
+                    // Face: pops in first, with squash and stretch when poked.
+                    val tf = (b / 0.3f).coerceIn(0f, 1f)
+                    val pokeV = poke.value
+                    val squashY = 1f - 0.13f * pokeV + 0.06f * hopV
+                    val squashX = 1f + 0.13f * pokeV - 0.04f * hopV
+                    val rc = r * 0.27f * breathe
+                    val faceC = Offset(c.x, c.y + bodyY + (if (motion) sin(p - 0.7f) * r * 0.012f else 0f))
+                    withTransform({
+                        scale(
+                            overshoot(tf) * squashX,
+                            overshoot(((tf - 0.06f) / 0.94f).coerceIn(0f, 1f)) * squashY,
+                            faceC
+                        )
+                    }) {
+                        drawCircle(look.color.color, rc, faceC)
+                        val e = face.current()
+                        val gaze = if (motion) Offset(sin(p * 0.5f) * rc * 0.04f, sin(p * 0.8f) * rc * 0.025f) else Offset.Zero
+                        drawFaceFeatures(faceC, rc, e, look.face, FaceInk, if (motion) blink.value else 0f, gaze)
+                        drawAccessory(look.accessory, faceC, rc)
+                    }
+                }
             }
+    )
+}
+
+/** A plump petal pointing up (negative y) from the center. */
+private fun petalPath(shape: PetalShape, rIn: Float, len: Float, halfW: Float, tipDx: Float): Path = Path().apply {
+    val baseY = -rIn + len * 0.02f
+    val tipY = -rIn - len
+    when (shape) {
+        PetalShape.ROUND -> {
+            moveTo(0f, baseY)
+            cubicTo(halfW * 1.25f, -rIn - len * 0.08f, halfW * 1.2f + tipDx, tipY + len * 0.02f, tipDx, tipY)
+            cubicTo(-halfW * 1.2f + tipDx, tipY + len * 0.02f, -halfW * 1.25f, -rIn - len * 0.08f, 0f, baseY)
         }
 
-        // Face: pops in first with squash and stretch.
-        val tf = (b / 0.3f).coerceIn(0f, 1f)
-        val pokeV = poke.value
-        val squashY = 1f - 0.13f * pokeV + 0.06f * hopV
-        val squashX = 1f + 0.13f * pokeV - 0.04f * hopV
-        val rc = r * 0.27f * breathe
-        val faceC = Offset(c.x, c.y + bodyY + (if (motion) sin(p - 0.7f) * r * 0.012f else 0f))
-        withTransform({
-            scale(overshoot(tf) * squashX, overshoot(((tf - 0.06f) / 0.94f).coerceIn(0f, 1f)) * squashY, faceC)
-        }) {
-            drawFace(faceC, rc, lip, mood.value, if (motion) blink.value else 0f, p, happy = abs(pokeV) > 0.08f || hopV > 0.2f)
+        PetalShape.POINTED -> {
+            moveTo(0f, baseY)
+            cubicTo(halfW * 1.35f, -rIn - len * 0.22f, halfW * 0.55f + tipDx, tipY + len * 0.3f, tipDx, tipY)
+            cubicTo(-halfW * 0.55f + tipDx, tipY + len * 0.3f, -halfW * 1.35f, -rIn - len * 0.22f, 0f, baseY)
+        }
+
+        PetalShape.NOTCHED -> {
+            moveTo(0f, baseY)
+            cubicTo(halfW * 1.3f, -rIn - len * 0.1f, halfW * 1.25f, tipY + len * 0.2f, halfW * 0.6f + tipDx, tipY + len * 0.05f)
+            quadraticBezierTo(halfW * 0.3f + tipDx, tipY - len * 0.03f, tipDx, tipY + len * 0.1f)
+            quadraticBezierTo(-halfW * 0.3f + tipDx, tipY - len * 0.03f, -halfW * 0.6f + tipDx, tipY + len * 0.05f)
+            cubicTo(-halfW * 1.25f, tipY + len * 0.2f, -halfW * 1.3f, -rIn - len * 0.1f, 0f, baseY)
         }
     }
-}
-
-private class PetalTransform(val angle: Float, val scale: Float, val lift: Float, val path: Path)
-
-private inline fun DrawScope.withPetal(x: Float, y: Float, tr: PetalTransform, block: DrawScope.() -> Unit) {
-    withTransform({
-        translate(x, y)
-        rotate(tr.angle, Offset.Zero)
-        translate(0f, -tr.lift)
-        scale(tr.scale, tr.scale, Offset.Zero)
-    }, block)
-}
-
-/** A plump, round-tipped petal pointing up (negative y) from the center. */
-private fun petalPath(rIn: Float, len: Float, halfW: Float, tipDx: Float): Path = Path().apply {
-    val tipY = -rIn - len
-    moveTo(0f, -rIn + len * 0.02f)
-    cubicTo(halfW * 1.25f, -rIn - len * 0.08f, halfW * 1.2f + tipDx, tipY + len * 0.02f, tipDx, tipY)
-    cubicTo(-halfW * 1.2f + tipDx, tipY + len * 0.02f, -halfW * 1.25f, -rIn - len * 0.08f, 0f, -rIn + len * 0.02f)
     close()
 }
 
@@ -268,118 +295,34 @@ private fun DrawScope.drawPetal(
     rIn: Float,
     len: Float,
     halfW: Float,
-    wavePhase: Float,
     selected: Boolean,
-    ink: Color
+    ink: androidx.compose.ui.graphics.Color
 ) {
     drawPath(path, tone.empty)
-    val w = halfW * 1.6f
-    clipPath(path) {
-        if (level > 0.001f) {
-            val surfaceY = -rIn - len * level.coerceAtMost(1.08f)
-            val amp = len * 0.03f
-            val wave = Path().apply {
-                moveTo(-w, rIn)
-                val steps = 16
-                for (s in 0..steps) {
-                    val x = -w + 2 * w * s / steps
-                    lineTo(x, surfaceY + amp * sin(wavePhase + x / halfW * 2.4f))
-                }
-                lineTo(w, rIn)
-                close()
-            }
-            drawPath(wave, tone.fill)
-            // Crest highlight sits on the liquid surface.
-            val crest = Path().apply {
-                for (s in 0..16) {
-                    val x = -w + 2 * w * s / 16
-                    val y = surfaceY + amp * sin(wavePhase + x / halfW * 2.4f)
-                    if (s == 0) moveTo(x, y) else lineTo(x, y)
-                }
-            }
-            drawPath(crest, tone.light, style = Stroke(width = len * 0.03f, cap = StrokeCap.Round))
-        }
-        // Faint marks at each score step so the amount reads without numbers.
-        for (k in 1..4) {
-            val y = -rIn - len * k / 5f
-            drawLine(
-                tone.line.copy(alpha = 0.18f),
-                Offset(-halfW * 0.28f, y), Offset(halfW * 0.28f, y),
-                strokeWidth = len * 0.018f, cap = StrokeCap.Round
+    if (level > 0.002f) {
+        val baseY = -rIn + len * 0.02f
+        val top = -rIn - len
+        val surface = baseY - (baseY - top) * level
+        clipPath(path) {
+            drawRect(
+                tone.fill,
+                topLeft = Offset(-halfW * 2f, surface),
+                size = androidx.compose.ui.geometry.Size(halfW * 4f, baseY - surface + 2f)
             )
         }
     }
-    // Gloss: a short highlight stroke near the tip.
-    val gloss = Path().apply {
-        moveTo(-halfW * 0.5f, -rIn - len * 0.6f)
-        quadraticBezierTo(-halfW * 0.52f, -rIn - len * 0.84f, -halfW * 0.18f, -rIn - len * 0.92f)
-    }
-    drawPath(gloss, Color.White.copy(alpha = 0.32f), style = Stroke(width = len * 0.05f, cap = StrokeCap.Round))
     if (selected) {
-        drawPath(path, ink, style = Stroke(width = len * 0.035f, join = StrokeJoin.Round))
+        drawPath(path, ink, style = Stroke(width = 2.2.dp.toPx(), join = StrokeJoin.Round))
     }
 }
 
-private fun DrawScope.drawFace(
-    c: Offset,
-    rc: Float,
-    lip: Float,
-    mood: Float,
-    blinkT: Float,
-    phase: Float,
-    happy: Boolean
-) {
-    val blob = blobPath(rc * 2, rc * 2, 11, 0.06f, phase)
-    withTransform({ translate(c.x - rc, c.y - rc + lip) }) { drawPath(blob, FaceShade) }
-    withTransform({ translate(c.x - rc, c.y - rc) }) { drawPath(blob, FaceYellow) }
-
-    // Eyes: openness follows mood (sleepy at low), with a blink near the end of each cycle.
-    val blink = if (blinkT > 0.92f) 1f - sin((blinkT - 0.92f) / 0.08f * PI.toFloat()) * 0.95f else 1f
-    val open = (0.45f + 0.55f * mood) * blink
-    val gaze = Offset(sin(phase * 0.5f) * rc * 0.04f, sin(phase * 0.8f) * rc * 0.025f)
-    val eyeY = c.y - rc * 0.1f
-    for (side in listOf(-1f, 1f)) {
-        val ex = c.x + side * rc * 0.36f + gaze.x
-        val ey = eyeY + gaze.y
-        if (happy) {
-            val arc = Path().apply {
-                moveTo(ex - rc * 0.12f, ey + rc * 0.03f)
-                quadraticBezierTo(ex, ey - rc * 0.14f, ex + rc * 0.12f, ey + rc * 0.03f)
-            }
-            drawPath(arc, FaceInk, style = Stroke(width = rc * 0.08f, cap = StrokeCap.Round))
-        } else {
-            val rx = rc * 0.11f
-            val ry = rc * 0.15f * open
-            drawOval(FaceInk, Offset(ex - rx, ey - ry), Size(rx * 2, ry * 2))
-            if (open > 0.45f) {
-                drawCircle(Color.White, rc * 0.042f, Offset(ex - rx * 0.32f, ey - ry * 0.42f))
-            }
-        }
-        drawOval(
-            CheekPink.copy(alpha = 0.3f + 0.35f * mood),
-            Offset(c.x + side * rc * 0.62f - rc * 0.14f, c.y + rc * 0.14f),
-            Size(rc * 0.28f, rc * 0.17f)
-        )
-    }
-
-    // Mouth morphs from a soft smile into an open grin as mood rises.
-    val grin = ((mood - 0.62f) / 0.38f).coerceIn(0f, 1f)
-    val mw = rc * (0.2f + 0.12f * mood)
-    val my = c.y + rc * 0.2f
-    val depth = rc * (0.12f + 0.34f * mood)
-    val mouth = Path().apply {
-        moveTo(c.x - mw, my)
-        quadraticBezierTo(c.x, my + depth * 2f, c.x + mw, my)
-        quadraticBezierTo(c.x, my + depth * 2f * (1f - grin), c.x - mw, my)
-        close()
-    }
-    if (grin > 0.02f) {
-        drawPath(mouth, FaceInk)
-        if (grin > 0.3f) {
-            clipPath(mouth) {
-                drawCircle(CheekPink, mw * 0.55f, Offset(c.x, my + depth * 1.25f))
-            }
+/** Blossom asleep with empty petals, used on empty pages. */
+@Composable
+fun SleepingBlossom(modifier: Modifier = Modifier) {
+    val demo = remember {
+        listOf("#7DB4F5", "#A8D672", "#FFD166", "#F28BA8", "#B79CF2").mapIndexed { i, hex ->
+            PetalData(LifeAreaEntity("sleep$i", "", "leaf", hex, i), 0)
         }
     }
-    drawPath(mouth, FaceInk, style = Stroke(width = rc * 0.085f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    LatelyFlower(petals = demo, expression = Mood.TIRED.expression, modifier = modifier)
 }

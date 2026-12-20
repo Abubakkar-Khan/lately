@@ -206,7 +206,10 @@ object Insights {
         return result
     }
 
-    /** Flower mood, 0 (sleepy) .. 1 (beaming). Unknown sits in the middle. It never frowns. */
-    fun mood(average: Float?): Float =
-        if (average == null) 0.5f else ((average - 1f) / 4f).coerceIn(0f, 1f)
+    /** Moods picked in the range, most frequent first. */
+    fun topMoods(rows: List<com.lately.app.data.local.DayMood>): List<Pair<Mood, Int>> =
+        rows.mapNotNull { Mood.fromKey(it.mood) }
+            .groupingBy { it }.eachCount()
+            .entries.sortedByDescending { it.value }
+            .map { it.key to it.value }
 }

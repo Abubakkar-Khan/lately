@@ -19,37 +19,41 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.lately.app.ui.theme.Motion
 import com.lately.app.ui.theme.rememberMotionEnabled
+import com.lately.app.ui.theme.rememberTick
 import kotlinx.coroutines.delay
 
 /**
- * Click target with squash and stretch: it sinks and widens a touch under the finger,
- * then springs back past rest and settles (follow-through).
+ * Click target for flat surfaces: it shrinks a touch under the finger, then springs back
+ * past rest and settles. No shadows or depth, just scale.
  */
 fun Modifier.bouncy(
     enabled: Boolean = true,
     role: Role = Role.Button,
-    pressScale: Float = 0.94f,
+    pressScale: Float = 0.96f,
     onClick: () -> Unit
 ): Modifier = composed {
     val source = remember { MutableInteractionSource() }
     val motion = rememberMotionEnabled()
+    val tick = rememberTick()
     val squash = remember { Animatable(0f) } // 0 rest, 1 fully pressed
     LaunchedEffect(source, motion) {
-        if (!motion) return@LaunchedEffect
         source.interactions.collect { interaction ->
             when (interaction) {
-                is PressInteraction.Press -> squash.animateTo(1f, Motion.tactile())
+                is PressInteraction.Press -> {
+                    tick()
+                    if (motion) squash.animateTo(1f, Motion.tactile())
+                }
                 is PressInteraction.Release, is PressInteraction.Cancel ->
-                    squash.animateTo(0f, Motion.jelly(), initialVelocity = -6f)
+                    if (motion) squash.animateTo(0f, Motion.tactile())
             }
         }
     }
     val depth = 1f - pressScale
     this
         .graphicsLayer {
-            val s = squash.value
-            scaleX = 1f - depth * s * 0.75f
-            scaleY = 1f - depth * s * 1.1f
+            val s = 1f - depth * squash.value
+            scaleX = s
+            scaleY = s
         }
         .clickable(
             interactionSource = source,
@@ -59,7 +63,6 @@ fun Modifier.bouncy(
             onClick = onClick
         )
 }
-
 /** Fades, lifts and slightly un-shrinks content in. Only the first few items are staggered. */
 fun Modifier.reveal(index: Int = 0): Modifier = composed {
     val motion = rememberMotionEnabled()

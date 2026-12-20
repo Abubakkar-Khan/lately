@@ -47,7 +47,7 @@ fun AreaDetailSheet(
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                GlyphBlob(detail.area.iconKey, tone.fill, 64.dp, seed = detail.area.name.length, alive = true, shade = tone.shade)
+                GlyphBlob(detail.area.iconKey, tone.fill, 64.dp, seed = detail.area.name.length, alive = true)
                 Column {
                     Text(detail.area.name, style = MaterialTheme.typography.headlineMedium)
                     Text(detail.rangeLabel, style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft)

@@ -3,6 +3,9 @@ package com.lately.app.ui.lately
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lately.app.data.local.DayAreaScore
+import com.lately.app.data.local.DayMood
+import com.lately.app.domain.FaceExpression
+import com.lately.app.domain.Mood
 import com.lately.app.data.model.DailyCheckInEntity
 import com.lately.app.data.model.LifeAreaEntity
 import com.lately.app.data.repository.LatelyRepository
@@ -35,7 +38,8 @@ data class LatelyUi(
     val range: DateRange,
     val rangeLabel: String,
     val petals: List<PetalData>,
-    val faceAverage: Float?,
+    val expression: FaceExpression,
+    val moods: List<Pair<Mood, Int>>,
     val insights: List<Insight>,
     val rows: List<AreaRow>,
     val checkInDays: Int,
@@ -57,12 +61,13 @@ class LatelyViewModel(repository: LatelyRepository) : ViewModel() {
     private val areas = repository.areasFlow()
     private val rows = selection.flatMapLatest { s -> repository.scoresBetween(s.fetch.start, s.fetch.end) }
     private val notes = selection.flatMapLatest { s -> repository.notesBetween(s.range.start, s.range.end) }
+    private val moodRows = selection.flatMapLatest { s -> repository.moodsBetween(s.range.start, s.range.end) }
 
     val firstCheckIn: StateFlow<LocalDate?> = repository.firstCheckInDate()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val ui: StateFlow<LatelyUi?> = combine(areas, rows, notes, selection) { areaList, scoreRows, noteList, sel ->
-        build(areaList, scoreRows, noteList, sel)
+    val ui: StateFlow<LatelyUi?> = combine(areas, rows, notes, moodRows, selection) { areaList, scoreRows, noteList, moods, sel ->
+        build(areaList, scoreRows, moods, noteList, sel)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val selectedDetail: StateFlow<AreaRangeDetail?> = combine(areas, rows, selection, selectedAreaId) { areaList, scoreRows, sel, id ->
@@ -98,6 +103,7 @@ class LatelyViewModel(repository: LatelyRepository) : ViewModel() {
     private fun build(
         areaList: List<LifeAreaEntity>,
         allRows: List<DayAreaScore>,
+        moodRows: List<DayMood>,
         noteList: List<DailyCheckInEntity>,
         sel: Selection
     ): LatelyUi {
@@ -107,12 +113,14 @@ class LatelyViewModel(repository: LatelyRepository) : ViewModel() {
         val averages = Insights.averages(current)
         val previous = Insights.averages(before)
         val buckets = Insights.buckets(range, sel.today)
+        val topMoods = Insights.topMoods(moodRows.filter { it.dateString in range.start.toString()..range.end.toString() })
         return LatelyUi(
             kind = sel.kind,
             range = range,
             rangeLabel = Insights.rangeLabel(sel.kind, range),
             petals = areaList.map { PetalData(it, averages[it.id]?.roundToInt() ?: 0) },
-            faceAverage = Insights.overall(averages.values),
+            expression = topMoods.firstOrNull()?.first?.expression ?: FaceExpression.fromAverage(Insights.overall(averages.values)),
+            moods = topMoods,
             insights = Insights.insights(areaList, averages, previous, Insights.periodWord(sel.kind)),
             rows = areaList.map { area ->
                 AreaRow(

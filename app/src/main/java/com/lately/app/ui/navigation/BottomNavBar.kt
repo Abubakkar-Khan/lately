@@ -1,22 +1,24 @@
 package com.lately.app.ui.navigation
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,72 +32,73 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.lately.app.ui.components.GlyphBlob
 import com.lately.app.ui.components.GlyphIcon
 import com.lately.app.ui.components.bouncy
-import com.lately.app.ui.theme.BlobShape
 import com.lately.app.ui.theme.Lately
 import com.lately.app.ui.theme.Motion
 import com.lately.app.ui.theme.rememberMotionEnabled
 
-private val PillShape = RoundedCornerShape(topStart = 34.dp, topEnd = 28.dp, bottomEnd = 34.dp, bottomStart = 30.dp)
+private val BarShape = RoundedCornerShape(topStart = 32.dp, topEnd = 28.dp, bottomEnd = 32.dp, bottomStart = 28.dp)
 
-/** A floating pill for the three tabs, plus a living blob that starts a check-in. */
+/**
+ * A flat floating bar: Today, Journal, a round "+", Memories, You.
+ * One solid blob glides under the selected tab.
+ */
 @Composable
 fun LatelyBottomBar(
     currentTab: MainTab,
     onTabSelected: (MainTab) -> Unit,
-    onCheckIn: () -> Unit,
+    onCreate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = Lately.palette
-    Row(
+    val motion = rememberMotionEnabled()
+    // Five slots; the third belongs to "+".
+    val slotOf = { tab: MainTab -> if (tab.ordinal < 2) tab.ordinal else tab.ordinal + 1 }
+
+    Box(
         modifier = modifier
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .fillMaxWidth()
+            .height(68.dp)
+            .background(palette.surface, BarShape)
     ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .weight(1f)
-                .height(68.dp)
-                .background(palette.surface, PillShape)
-                .border(1.dp, palette.line, PillShape)
-                .padding(6.dp)
-        ) {
-            val slot = maxWidth / MainTab.entries.size
-            val motion = rememberMotionEnabled()
-            val indicatorX by animateDpAsState(
-                targetValue = slot * currentTab.ordinal,
-                animationSpec = if (motion) Motion.soft() else tween(0),
+        BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 6.dp)) {
+            val slot = maxWidth / 5
+            val position by animateFloatAsState(
+                targetValue = slotOf(currentTab).toFloat(),
+                animationSpec = if (motion) Motion.soft() else snap(),
                 label = "tabIndicator"
             )
-            Row(
+            Box(
                 Modifier
-                    .offset { IntOffset(indicatorX.roundToPx(), 0) }
+                    .offset { IntOffset((slot.toPx() * position).toInt(), 0) }
                     .width(slot)
                     .fillMaxHeight()
-                    .background(palette.accent, BlobShape(seed = 7, wobble = 0.07f))
-            ) {}
+                    .background(palette.accent, RoundedCornerShape(22.dp))
+            )
             Row(Modifier.fillMaxSize()) {
-                MainTab.entries.forEach { tab ->
-                    TabItem(tab, selected = tab == currentTab, modifier = Modifier.weight(1f)) { onTabSelected(tab) }
+                MainTab.entries.take(2).forEach { tab ->
+                    TabItem(tab, tab == currentTab, Modifier.weight(1f)) { onTabSelected(tab) }
+                }
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .size(52.dp)
+                            .semantics { contentDescription = "Create new" }
+                            .bouncy(onClick = onCreate)
+                            .background(palette.ink, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        GlyphIcon("plus", palette.bg, size = 26.dp, strokeWidth = 2.6f)
+                    }
+                }
+                MainTab.entries.drop(2).forEach { tab ->
+                    TabItem(tab, tab == currentTab, Modifier.weight(1f)) { onTabSelected(tab) }
                 }
             }
         }
-
-        GlyphBlob(
-            glyph = "plus",
-            color = palette.accent,
-            size = 68.dp,
-            seed = 9,
-            alive = true,
-            inkColor = palette.onAccent,
-            modifier = Modifier
-                .semantics { contentDescription = "New check-in" }
-                .bouncy(onClick = onCheckIn)
-        )
     }
 }
 
@@ -115,11 +118,17 @@ private fun TabItem(
         modifier = modifier
             .fillMaxHeight()
             .semantics { this.selected = selected; contentDescription = tab.label }
-            .bouncy(role = Role.Tab, onClick = onClick),
+            .bouncy(role = Role.Tab, pressScale = 0.92f, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         GlyphIcon(tab.glyph, tint, size = 24.dp)
-        Text(tab.label, style = MaterialTheme.typography.labelSmall, color = tint, modifier = Modifier.padding(top = 2.dp))
+        Text(
+            tab.label,
+            style = MaterialTheme.typography.labelSmall,
+            color = tint,
+            maxLines = 1,
+            modifier = Modifier.padding(top = 2.dp)
+        )
     }
 }

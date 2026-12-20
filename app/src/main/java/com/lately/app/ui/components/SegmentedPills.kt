@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -39,7 +38,7 @@ import kotlin.math.abs
 private val Pill = RoundedCornerShape(50)
 
 /**
- * A row of options with one soft blob that glides to the selection. While it travels it
+ * A row of options with one flat blob that glides to the selection. While it travels it
  * stretches along the direction of motion and squashes back when it lands.
  */
 @Composable
@@ -58,10 +57,9 @@ fun SegmentedPills(
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .height(50.dp)
+            .height(52.dp)
             .background(palette.surface, Pill)
-            .border(1.dp, palette.line, Pill)
-            .padding(5.dp)
+            .padding(4.dp)
     ) {
         val slot = maxWidth / options.size
         Box(
@@ -88,7 +86,7 @@ fun SegmentedPills(
                         .weight(1f)
                         .fillMaxHeight()
                         .semantics { this.selected = isSelected; contentDescription = label }
-                        .bouncy(role = Role.Tab, pressScale = 0.92f) { onSelect(index) },
+                        .bouncy(role = Role.Tab, pressScale = 0.94f) { onSelect(index) },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(label, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)

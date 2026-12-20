@@ -1,0 +1,96 @@
+package com.lately.app.domain
+
+import androidx.compose.runtime.Immutable
+
+/**
+ * How Blossom's face looks. All values are plain floats so two expressions can be blended
+ * smoothly while the face morphs from one mood to another.
+ */
+@Immutable
+data class FaceExpression(
+    val open: Float,     // eye openness, 0 closed .. 1.1 wide
+    val curve: Float,    // mouth: -1 down .. 1 up
+    val grin: Float,     // 0 closed mouth .. 1 open smile
+    val cheeks: Float,   // blush strength 0..1
+    val brow: Float,     // -1 angry (inner ends down) .. 1 worried (inner ends up), 0 none
+    val happyEyes: Float // 0 normal eyes .. 1 upturned arcs
+) {
+    companion object {
+        val Neutral = FaceExpression(0.8f, 0.45f, 0f, 0.35f, 0f, 0f)
+
+        /** From an average score of 1..5. Never frowns: this is time given, not a judgment. */
+        fun fromAverage(average: Float?): FaceExpression {
+            if (average == null) return Neutral
+            val m = ((average - 1f) / 4f).coerceIn(0f, 1f)
+            return FaceExpression(
+                open = 0.45f + 0.55f * m,
+                curve = 0.3f + 0.6f * m,
+                grin = ((m - 0.62f) / 0.38f).coerceIn(0f, 1f),
+                cheeks = 0.3f + 0.35f * m,
+                brow = 0f,
+                happyEyes = 0f
+            )
+        }
+    }
+}
+
+/** The ten feelings from the product doc. */
+enum class Mood(
+    val key: String,
+    val label: String,
+    val hex: String,
+    val expression: FaceExpression
+) {
+    HAPPY("happy", "Happy", "#FFD166", FaceExpression(0.95f, 0.85f, 0.7f, 0.65f, 0f, 0f)),
+    CALM("calm", "Calm", "#8FDCBF", FaceExpression(0.5f, 0.45f, 0f, 0.35f, 0f, 0f)),
+    EXCITED("excited", "Excited", "#FF9E7A", FaceExpression(1.1f, 0.95f, 1f, 0.7f, 0f, 0.35f)),
+    SAD("sad", "Sad", "#8EC5FF", FaceExpression(0.8f, -0.45f, 0f, 0f, 0.7f, 0f)),
+    TIRED("tired", "Tired", "#B9A8F0", FaceExpression(0.18f, 0.05f, 0f, 0.2f, 0f, 0f)),
+    ANXIOUS("anxious", "Anxious", "#D6A8F5", FaceExpression(1.1f, -0.1f, 0f, 0.1f, 0.85f, 0f)),
+    FRUSTRATED("frustrated", "Frustrated", "#FF8FA3", FaceExpression(0.7f, -0.35f, 0f, 0.15f, -0.9f, 0f)),
+    FOCUSED("focused", "Focused", "#7FD1E8", FaceExpression(0.78f, 0.1f, 0f, 0.1f, -0.25f, 0f)),
+    GRATEFUL("grateful", "Grateful", "#F5A3C7", FaceExpression(0f, 0.75f, 0.2f, 0.85f, 0f, 1f)),
+    NOT_SURE("not_sure", "Not sure", "#C9C5D6", FaceExpression(0.9f, 0f, 0f, 0.1f, 0.25f, 0f));
+
+    companion object {
+        fun fromKey(key: String?): Mood? = entries.firstOrNull { it.key == key }
+    }
+}
+
+enum class Strength(val level: Int, val label: String) {
+    GENTLE(1, "Gentle"),
+    MEDIUM(2, "Medium"),
+    STRONG(3, "Strong");
+
+    companion object {
+        fun fromLevel(level: Int): Strength = entries.firstOrNull { it.level == level } ?: MEDIUM
+    }
+}
+
+enum class MoodContext(val key: String, val label: String) {
+    STUDY("study", "Study"),
+    FRIENDS("friends", "Friends"),
+    REST("rest", "Rest"),
+    WORK("work", "Work"),
+    HEALTH("health", "Health"),
+    OTHER("other", "Something else");
+
+    companion object {
+        fun parse(csv: String): Set<MoodContext> =
+            csv.split(',').mapNotNull { k -> entries.firstOrNull { it.key == k.trim() } }.toSet()
+
+        fun encode(items: Set<MoodContext>): String = items.joinToString(",") { it.key }
+    }
+}
+
+/** Writing prompts for the journal. Gentle and open, never leading. */
+val JournalPrompts: List<String> = listOf(
+    "What gave me energy today?",
+    "What took more of me than I expected?",
+    "One small thing I'm glad happened",
+    "What do I want more of this week?",
+    "Something I'm carrying right now",
+    "A moment I want to remember",
+    "What would feel kind to do for myself?",
+    "Who did I think about today?"
+)

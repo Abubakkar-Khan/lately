@@ -5,7 +5,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import com.lately.app.ui.components.MoodBadge
+import com.lately.app.ui.components.PageTopBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,7 +75,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun LatelyInsightsScreen(viewModel: LatelyViewModel) {
+fun LatelyInsightsScreen(viewModel: LatelyViewModel, onBack: () -> Unit) {
     val palette = Lately.palette
     val ui by viewModel.ui.collectAsState()
     val detail by viewModel.selectedDetail.collectAsState()
@@ -78,16 +83,19 @@ fun LatelyInsightsScreen(viewModel: LatelyViewModel) {
     var pickingCustom by rememberSaveable { mutableStateOf(false) }
 
     OnResume(viewModel::refreshDate)
+    BackHandler(onBack = onBack)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            // Stops touches reaching the page underneath.
+            .pointerInput(Unit) { detectTapGestures { } }
+            .background(palette.bg)
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .padding(horizontal = 24.dp)
     ) {
-        Spacer(Modifier.height(20.dp))
-        Text("Lately", style = MaterialTheme.typography.displayMedium, modifier = Modifier.reveal(0))
+        PageTopBar("Lately", onBack = onBack)
         val state = ui
         AnimatedContent(
             targetState = state?.rangeLabel.orEmpty() to (state?.checkInDays ?: 0),
@@ -121,8 +129,8 @@ fun LatelyInsightsScreen(viewModel: LatelyViewModel) {
             Box(Modifier.fillMaxWidth().reveal(2), contentAlignment = Alignment.Center) {
                 LatelyFlower(
                     petals = state.petals,
-                    faceAverage = state.faceAverage,
-                    modifier = Modifier.fillMaxWidth(0.8f),
+                    expression = state.expression,
+                    modifier = Modifier.fillMaxWidth(0.72f),
                     selectedAreaId = detail?.area?.id,
                     onPetalClick = viewModel::selectArea
                 )
@@ -149,7 +157,7 @@ fun LatelyInsightsScreen(viewModel: LatelyViewModel) {
                     val tone = areaTone(area.hexColor)
                     LatelyCard(Modifier.reveal(index + 3).padding(bottom = 14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            GlyphBlob(area.iconKey, tone.fill, 52.dp, seed = index + 5, shade = tone.shade)
+                            GlyphBlob(area.iconKey, tone.fill, 52.dp, seed = index + 5)
                             Column(Modifier.weight(1f)) {
                                 Text(insight.title, style = MaterialTheme.typography.titleMedium, color = tone.line)
                                 Spacer(Modifier.height(2.dp))
@@ -160,6 +168,24 @@ fun LatelyInsightsScreen(viewModel: LatelyViewModel) {
                 }
             }
 
+            if (state.moods.isNotEmpty()) {
+                Spacer(Modifier.height(14.dp))
+                SectionLabel("Moods", Modifier.padding(bottom = 12.dp))
+                LatelyCard(Modifier.reveal(4)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        state.moods.take(4).forEach { (mood, count) ->
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                MoodBadge(mood, 40.dp, selected = true)
+                                Text(mood.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                                Text(
+                                    "$count ${if (count == 1) "day" else "days"}",
+                                    style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             if (state.rows.isNotEmpty()) {
                 Spacer(Modifier.height(14.dp))
                 SectionLabel("By area", Modifier.padding(bottom = 12.dp))
@@ -303,7 +329,7 @@ private fun AreaRowItem(row: AreaRow, index: Int, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        GlyphBlob(row.area.iconKey, tone.fill, 46.dp, seed = row.area.name.length + 1, shade = tone.shade)
+        GlyphBlob(row.area.iconKey, tone.fill, 46.dp, seed = row.area.name.length + 1)
         Column(Modifier.weight(1f)) {
             Text(row.area.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

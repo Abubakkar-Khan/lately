@@ -3,7 +3,10 @@ package com.lately.app.ui.today
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lately.app.data.repository.LatelyRepository
+import com.lately.app.domain.FaceExpression
 import com.lately.app.domain.Insights
+import com.lately.app.domain.Mood
+import com.lately.app.domain.Strength
 import com.lately.app.domain.model.AreaRangeDetail
 import com.lately.app.domain.model.PetalData
 import com.lately.app.domain.model.RangeKind
@@ -19,7 +22,9 @@ import java.time.LocalDate
 
 data class TodayUi(
     val petals: List<PetalData>,
-    val faceAverage: Float?,
+    val expression: FaceExpression,
+    val mood: Mood?,
+    val strength: Strength,
     val checkedInToday: Boolean,
     val week: List<WeekDot>,
     val daysThisWeek: Int
@@ -33,15 +38,19 @@ class TodayViewModel(repository: LatelyRepository) : ViewModel() {
 
     private val areas = repository.areasFlow()
     private val rows = today.flatMapLatest { d -> repository.scoresBetween(d.minusDays(6), d) }
+    private val todayCheckIn = today.flatMapLatest { d -> repository.checkInOn(d) }
 
     /** Null until the first emission, so the screen can show a loading state. */
-    val ui: StateFlow<TodayUi?> = combine(areas, rows, today) { areaList, scoreRows, date ->
+    val ui: StateFlow<TodayUi?> = combine(areas, rows, todayCheckIn, today) { areaList, scoreRows, checkIn, date ->
         val todayScores = Insights.scoresOn(scoreRows, date)
         val week = Insights.weekDots(scoreRows, date)
+        val mood = Mood.fromKey(checkIn?.mood)
         TodayUi(
             petals = areaList.map { PetalData(it, todayScores[it.id] ?: 0) },
-            faceAverage = Insights.overall(todayScores.values),
-            checkedInToday = todayScores.isNotEmpty(),
+            expression = mood?.expression ?: FaceExpression.fromAverage(Insights.overall(todayScores.values)),
+            mood = mood,
+            strength = Strength.fromLevel(checkIn?.moodStrength ?: 2),
+            checkedInToday = checkIn != null,
             week = week,
             daysThisWeek = week.count { it.average != null }
         )

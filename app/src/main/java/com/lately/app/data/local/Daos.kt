@@ -7,7 +7,9 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.lately.app.data.model.AreaCheckInEntity
 import com.lately.app.data.model.DailyCheckInEntity
+import com.lately.app.data.model.JournalEntryEntity
 import com.lately.app.data.model.LifeAreaEntity
+import com.lately.app.data.model.MemoryEntity
 import com.lately.app.data.model.UserEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -16,6 +18,13 @@ data class DayAreaScore(
     val dateString: String,
     val areaId: String,
     val score: Int
+)
+
+/** The mood picked on one day. */
+data class DayMood(
+    val dateString: String,
+    val mood: String,
+    val moodStrength: Int
 )
 
 @Dao
@@ -65,6 +74,9 @@ abstract class CheckInDao {
     @Query("SELECT * FROM daily_checkins WHERE dateString = :dateString LIMIT 1")
     abstract suspend fun getByDate(dateString: String): DailyCheckInEntity?
 
+    @Query("SELECT * FROM daily_checkins WHERE dateString = :dateString LIMIT 1")
+    abstract fun getByDateFlow(dateString: String): Flow<DailyCheckInEntity?>
+
     @Query("DELETE FROM daily_checkins WHERE dateString = :dateString")
     abstract suspend fun deleteByDate(dateString: String)
 
@@ -83,6 +95,12 @@ abstract class CheckInDao {
     abstract suspend fun scoresOn(date: String): List<DayAreaScore>
 
     @Query(
+        "SELECT dateString, mood, moodStrength FROM daily_checkins " +
+            "WHERE mood IS NOT NULL AND dateString >= :start AND dateString <= :end"
+    )
+    abstract fun moodsBetweenFlow(start: String, end: String): Flow<List<DayMood>>
+
+    @Query(
         "SELECT * FROM daily_checkins WHERE note != '' AND dateString >= :start AND dateString <= :end " +
             "ORDER BY dateString DESC LIMIT :limit"
     )
@@ -91,20 +109,85 @@ abstract class CheckInDao {
     @Query("SELECT MIN(dateString) FROM daily_checkins")
     abstract fun firstDateFlow(): Flow<String?>
 
+    @Query("SELECT * FROM daily_checkins ORDER BY dateString ASC")
+    abstract suspend fun getAll(): List<DailyCheckInEntity>
+
+    @Query("SELECT * FROM area_checkins")
+    abstract suspend fun getAllAreaCheckIns(): List<AreaCheckInEntity>
+
     @Query("DELETE FROM daily_checkins")
     abstract suspend fun deleteAll()
 
-    /** Replaces today's check-in (if any) with the new scores and note. */
+    /** Replaces today's check-in (if any) with the new mood, scores and note. */
     @Transaction
     open suspend fun replaceCheckIn(
         dateString: String,
         note: String,
+        mood: String?,
+        moodStrength: Int,
+        contexts: String,
         scores: Map<String, Int>
     ) {
         deleteByDate(dateString)
-        val id = insertDaily(DailyCheckInEntity(dateString = dateString, note = note))
+        val id = insertDaily(
+            DailyCheckInEntity(
+                dateString = dateString,
+                note = note,
+                mood = mood,
+                moodStrength = moodStrength,
+                contexts = contexts
+            )
+        )
         insertAreaCheckIns(scores.map { (areaId, score) ->
             AreaCheckInEntity(checkInId = id, areaId = areaId, score = score)
         })
     }
+}
+
+@Dao
+interface JournalDao {
+    @Query("SELECT * FROM journal_entries ORDER BY createdAt DESC")
+    fun entriesFlow(): Flow<List<JournalEntryEntity>>
+
+    @Query("SELECT * FROM journal_entries WHERE id = :id LIMIT 1")
+    fun entryFlow(id: Long): Flow<JournalEntryEntity?>
+
+    @Query("SELECT * FROM journal_entries WHERE id = :id LIMIT 1")
+    suspend fun get(id: Long): JournalEntryEntity?
+
+    @Query("SELECT * FROM journal_entries ORDER BY createdAt ASC")
+    suspend fun getAll(): List<JournalEntryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entry: JournalEntryEntity): Long
+
+    @Query("DELETE FROM journal_entries WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM journal_entries")
+    suspend fun deleteAll()
+}
+
+@Dao
+interface MemoryDao {
+    @Query("SELECT * FROM memories ORDER BY createdAt DESC")
+    fun memoriesFlow(): Flow<List<MemoryEntity>>
+
+    @Query("SELECT * FROM memories WHERE id = :id LIMIT 1")
+    fun memoryFlow(id: Long): Flow<MemoryEntity?>
+
+    @Query("SELECT * FROM memories WHERE id = :id LIMIT 1")
+    suspend fun get(id: Long): MemoryEntity?
+
+    @Query("SELECT * FROM memories ORDER BY createdAt ASC")
+    suspend fun getAll(): List<MemoryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(memory: MemoryEntity): Long
+
+    @Query("DELETE FROM memories WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM memories")
+    suspend fun deleteAll()
 }
