@@ -57,6 +57,8 @@ import com.lately.app.ui.theme.FlowerLook
 import com.lately.app.ui.theme.Lately
 import com.lately.app.ui.theme.LocalFlowerLook
 import com.lately.app.ui.theme.Motion
+import com.lately.app.ui.theme.PetalScheme
+import com.lately.app.ui.theme.PetalSchemes
 import com.lately.app.ui.theme.PetalShape
 import com.lately.app.ui.theme.overshoot
 import com.lately.app.ui.theme.rememberMotionEnabled
@@ -227,7 +229,13 @@ fun LatelyFlower(
     val clock = rememberFlowClock()
     val face = rememberAnimatedExpression(expression)
 
-    val tones = petals.map { palette.tone(it.color) }
+    val prefs = com.lately.app.data.LocalAppPrefs.current
+    val schemeKey = prefs?.string(PetalScheme.KEY, "NATURAL") ?: "NATURAL"
+    val monoHex = prefs?.string(PetalScheme.MONO_KEY, "#7DB4F5") ?: "#7DB4F5"
+    val schemeColors = remember(schemeKey, monoHex, petals.size) {
+        PetalSchemes.colors(PetalScheme.from(schemeKey), monoHex, petals.size)
+    }
+    val tones = petals.mapIndexed { i, p -> palette.tone(schemeColors?.getOrNull(i) ?: p.color) }
     val description = buildString {
         append("Blossom, your flower. ")
         petals.forEach {

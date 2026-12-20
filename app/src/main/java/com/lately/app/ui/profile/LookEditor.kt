@@ -17,7 +17,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -41,6 +44,7 @@ import com.lately.app.ui.theme.FaceStyle
 import com.lately.app.ui.theme.FillStyle
 import com.lately.app.ui.theme.FlowerLook
 import com.lately.app.ui.theme.Lately
+import com.lately.app.ui.theme.PetalScheme
 import com.lately.app.ui.theme.PetalShape
 import com.lately.app.ui.theme.ThemeOptions
 import com.lately.app.ui.theme.paletteFor
@@ -112,6 +116,36 @@ fun LookEditor(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FillStyle.entries.forEach {
                 ChoicePill(it.label, look.fill == it, { onLook(look.copy(fill = it)) })
+            }
+        }
+
+        Group("Petal colors")
+        val prefs = com.lately.app.data.LocalAppPrefs.current
+        if (prefs != null) {
+            val scheme = PetalScheme.from(prefs.string(PetalScheme.KEY, "NATURAL"))
+            val mono = prefs.string(PetalScheme.MONO_KEY, "#7DB4F5")
+            var wheel by remember { mutableStateOf(false) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PetalScheme.entries.forEach {
+                    ChoicePill(it.label, scheme == it, {
+                        prefs.set(PetalScheme.KEY, it.name)
+                        if (it == PetalScheme.MONO) wheel = true
+                    })
+                }
+            }
+            if (scheme == PetalScheme.MONO) {
+                Text(
+                    "Every petal becomes a shade of one color.",
+                    style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft
+                )
+                ChoicePill("Change the color", false, { wheel = true })
+            }
+            if (wheel) {
+                com.lately.app.ui.components.WheelDialog(
+                    start = mono, taken = emptyList(), title = "Pick your color",
+                    onDismiss = { wheel = false },
+                    onUse = { prefs.set(PetalScheme.MONO_KEY, it); wheel = false }
+                )
             }
         }
 
