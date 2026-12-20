@@ -69,6 +69,7 @@ import com.lately.app.ui.components.LatelySwitch
 import com.lately.app.ui.components.LatelyTextField
 import com.lately.app.ui.components.PageTopBar
 import com.lately.app.ui.components.SettingRow
+import com.lately.app.ui.components.bouncy
 import com.lately.app.ui.components.reveal
 import com.lately.app.ui.navigation.LocalTabActive
 import com.lately.app.ui.theme.BlobShape
@@ -299,6 +300,7 @@ private fun AreasPage(viewModel: ProfileViewModel) {
     val areas by viewModel.areas.collectAsState()
     var showAddForm by rememberSaveable { mutableStateOf(false) }
     var areaToRemove by rememberSaveable { mutableStateOf<String?>(null) }
+    var recolor by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
@@ -315,8 +317,13 @@ private fun AreasPage(viewModel: ProfileViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                GlyphBlob(area.iconKey, tone.fill, 42.dp, seed = area.name.length + 1)
-                Text(area.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.weight(1f))
+                Box(Modifier.bouncy(pressScale = 0.9f) { recolor = area.id }) {
+                    GlyphBlob(area.iconKey, tone.fill, 42.dp, seed = area.name.length + 1)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(area.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                    Text("Tap the badge to change its color", style = MaterialTheme.typography.labelSmall, color = palette.inkSoft, maxLines = 1)
+                }
                 GlyphButton("trash", "Remove ${area.name}", { areaToRemove = area.id })
             }
         }
@@ -342,6 +349,16 @@ private fun AreasPage(viewModel: ProfileViewModel) {
                 }
             }
         }
+    }
+
+    areas.firstOrNull { it.id == recolor }?.let { target ->
+        com.lately.app.ui.components.WheelDialog(
+            start = target.hexColor,
+            taken = areas.filter { it.id != target.id }.map { it.hexColor },
+            title = "${target.name} color",
+            onDismiss = { recolor = null },
+            onUse = { viewModel.setAreaColor(target.id, it); recolor = null }
+        )
     }
 
     val removing = areas.firstOrNull { it.id == areaToRemove }

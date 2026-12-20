@@ -70,6 +70,8 @@ class LatelyRepository(private val database: LatelyDatabase) {
     /** Removes the area and, through the cascade, its history. */
     suspend fun removeArea(areaId: String) = areaDao.delete(areaId)
 
+    suspend fun setAreaColor(areaId: String, hex: String) = areaDao.setColor(areaId, hex)
+
     /** Sets the score an area should usually get (1..5), or 0 for no aim. */
     suspend fun setAreaGoal(areaId: String, goal: Int) = areaDao.setGoal(areaId, goal.coerceIn(0, 5))
 

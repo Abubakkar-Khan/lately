@@ -22,6 +22,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -108,8 +110,24 @@ fun LookEditor(
 
         Group("Face color")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            var faceWheel by remember { mutableStateOf(false) }
+            val prefsF = com.lately.app.data.LocalAppPrefs.current
             FaceColor.entries.forEach { c ->
-                Swatch(c.label, c.color, look.color == c) { onLook(look.copy(color = c)) }
+                if (c == FaceColor.CUSTOM) {
+                    val custom = com.lately.app.domain.model.parseHexColor(prefsF?.string("faceCustom", "#FFD166") ?: "#FFD166")
+                    Swatch(c.label, custom, look.color == c, ring = look.color != c) { faceWheel = true }
+                } else Swatch(c.label, c.color, look.color == c) { onLook(look.copy(color = c)) }
+            }
+            if (faceWheel && prefsF != null) {
+                com.lately.app.ui.components.WheelDialog(
+                    start = prefsF.string("faceCustom", "#FFD166"), taken = emptyList(), title = "Face color",
+                    extraProblem = { hex ->
+                        if (com.lately.app.ui.theme.contrastRatio(com.lately.app.domain.model.parseHexColor(hex), com.lately.app.ui.theme.FaceInk) < 4f)
+                            "Too dark for the face to show. Try a lighter color." else null
+                    },
+                    onDismiss = { faceWheel = false },
+                    onUse = { prefsF.set("faceCustom", it); onLook(look.copy(color = FaceColor.CUSTOM)); faceWheel = false }
+                )
             }
         }
 
@@ -171,7 +189,7 @@ fun LookEditor(
                     val themeId = "theme:$mode"
                     val themeOpen = game?.isUnlocked(themeId) ?: true
                     ThemeTile(
-                        if (themeOpen) label else "$label · ${com.lately.app.domain.Shop.price(themeId)}",
+                        if (themeOpen) label else "$label Ã‚Â· ${com.lately.app.domain.Shop.price(themeId)}",
                         mode, themeMode, accent, Modifier.weight(1f)
                     ) { if (themeOpen) onTheme(mode) else hint = themeId }
                 }
@@ -241,6 +259,26 @@ fun LookEditor(
                 val color = if (choice == AccentChoice.AUTO) paletteFor(themeMode).accent
                 else if (paletteFor(themeMode).isDark) choice.onDark else choice.onLight
                 Swatch(choice.label, color, accent == choice.name, ring = choice == AccentChoice.AUTO) { onAccent(choice.name) }
+            }
+            var accentWheel by remember { mutableStateOf(false) }
+            val customOn = accent.startsWith("#")
+            Swatch("Any color", if (customOn) com.lately.app.domain.model.parseHexColor(accent) else Color.Gray, customOn, ring = !customOn) { accentWheel = true }
+            if (accentWheel) {
+                val base = paletteFor(themeMode)
+                com.lately.app.ui.components.WheelDialog(
+                    start = if (customOn) accent else "#FF8FBF",
+                    taken = listOf(
+                        com.lately.app.domain.ColorRules.toHex(base.bg.toArgb()),
+                        com.lately.app.domain.ColorRules.toHex(base.ink.toArgb())
+                    ),
+                    title = "Accent color",
+                    extraProblem = { hex ->
+                        if (com.lately.app.ui.theme.contrastRatio(com.lately.app.domain.model.parseHexColor(hex), base.bg) < 3f)
+                            "That is hard to see on this background. Try lighter or darker." else null
+                    },
+                    onDismiss = { accentWheel = false },
+                    onUse = { onAccent(it); accentWheel = false }
+                )
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -314,5 +352,5 @@ private fun GatePill(
 ) {
     val open = game?.isUnlocked(id) ?: true
     if (open) ChoicePill(label, selected, onPick)
-    else ChoicePill("$label  ·  ${com.lately.app.domain.Shop.price(id)}", false, { onLocked(id) })
+    else ChoicePill("$label  Ã‚Â·  ${com.lately.app.domain.Shop.price(id)}", false, { onLocked(id) })
 }

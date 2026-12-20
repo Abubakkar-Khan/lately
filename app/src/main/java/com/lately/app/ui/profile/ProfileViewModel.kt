@@ -69,6 +69,10 @@ class ProfileViewModel(private val repository: LatelyRepository) : ViewModel() {
         viewModelScope.launch { repository.addArea(draft) }
     }
 
+    fun setAreaColor(id: String, hex: String) {
+        viewModelScope.launch { repository.setAreaColor(id, hex) }
+    }
+
     fun removeArea(id: String) {
         viewModelScope.launch { repository.removeArea(id) }
     }

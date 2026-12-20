@@ -48,6 +48,7 @@ import com.lately.app.ui.theme.FaceInk
 import com.lately.app.ui.theme.FieldShape
 import com.lately.app.ui.theme.Lately
 import com.lately.app.ui.theme.Motion
+import com.lately.app.ui.theme.surfaceStyle
 import com.lately.app.ui.theme.rememberMotionEnabled
 
 private val ErrorColor = Color(0xFFFF8A80)
@@ -127,7 +128,7 @@ fun AreaChip(
         modifier = modifier
             .semantics { this.selected = selected; contentDescription = name }
             .bouncy(role = Role.Checkbox, onClick = onClick)
-            .background(fill, shape)
+            .surfaceStyle(fill, shape, raised = selected)
             .defaultMinSize(minHeight = 48.dp)
             .padding(horizontal = 16.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -158,7 +159,7 @@ fun ChoicePill(
             .semantics { this.selected = selected; contentDescription = label }
             .bouncy(role = Role.RadioButton, onClick = onClick)
             .graphicsLayer { scaleX = pop; scaleY = pop }
-            .background(fill, RoundedCornerShape(50))
+            .surfaceStyle(fill, RoundedCornerShape(50), raised = selected)
             .defaultMinSize(minHeight = 48.dp)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
@@ -239,7 +240,7 @@ fun SettingRow(
         modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.bouncy(pressScale = 0.98f, onClick = onClick) else Modifier)
-            .background(palette.surface, CardShape)
+            .surfaceStyle(palette.surface, CardShape)
             .defaultMinSize(minHeight = 64.dp)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

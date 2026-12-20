@@ -63,7 +63,8 @@ enum class FaceColor(val label: String, val color: Color) {
     MINT("Mint", Color(0xFF9EE6C4)),
     SAGE("Sage", Color(0xFFBFDDA8)),
     CREAM("Cream", Color(0xFFF7E8CC)),
-    SNOW("Snow", Color(0xFFFFFFFF))
+    SNOW("Snow", Color(0xFFFFFFFF)),
+    CUSTOM("Any color", Color(0xFFFFD166))
 }
 
 /** How Blossom is dressed. Nothing is locked; every choice is free. */

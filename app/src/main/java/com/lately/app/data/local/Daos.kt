@@ -66,6 +66,9 @@ interface LifeAreaDao {
     @Query("UPDATE life_areas SET goal = :goal WHERE id = :areaId")
     suspend fun setGoal(areaId: String, goal: Int)
 
+    @Query("UPDATE life_areas SET hexColor = :hex WHERE id = :areaId")
+    suspend fun setColor(areaId: String, hex: String)
+
     @Query("DELETE FROM life_areas WHERE id = :areaId")
     suspend fun delete(areaId: String)
 

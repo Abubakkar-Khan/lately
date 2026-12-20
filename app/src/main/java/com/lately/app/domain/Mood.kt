@@ -46,12 +46,12 @@ enum class Mood(
 ) {
     HAPPY("happy", "Happy", "#FFD166", FaceExpression(0.95f, 0.85f, 0.7f, 0.65f, 0f, 0f, 0.6f)),
     CALM("calm", "Calm", "#8FDCBF", FaceExpression(0.5f, 0.45f, 0f, 0.35f, 0f, 0f, 0.25f)),
-    EXCITED("excited", "Excited", "#FF9E7A", FaceExpression(1.05f, 1f, 1f, 0.8f, 0f, 0f, 1f, sparkle = 1f)),
+    EXCITED("excited", "Excited", "#FF8A4C", FaceExpression(1.05f, 1f, 1f, 0.8f, 0f, 0f, 1f, sparkle = 1f)),
     SAD("sad", "Sad", "#8EC5FF", FaceExpression(0.8f, -0.45f, 0f, 0f, 0.7f, 0f, -0.8f)),
-    TIRED("tired", "Tired", "#B9A8F0", FaceExpression(0.18f, 0.05f, 0f, 0.2f, 0f, 0f, -0.55f)),
-    ANXIOUS("anxious", "Anxious", "#D6A8F5", FaceExpression(1.1f, -0.1f, 0f, 0.1f, 0.85f, 0f, 0.9f)),
-    FRUSTRATED("frustrated", "Frustrated", "#FF8FA3", FaceExpression(0.7f, -0.35f, 0f, 0.15f, -0.9f, 0f, -0.3f)),
-    FOCUSED("focused", "Focused", "#7FD1E8", FaceExpression(0.78f, 0.1f, 0f, 0.1f, -0.25f, 0f, 0.8f)),
+    TIRED("tired", "Tired", "#8E86E8", FaceExpression(0.18f, 0.05f, 0f, 0.2f, 0f, 0f, -0.55f)),
+    ANXIOUS("anxious", "Anxious", "#E08CF0", FaceExpression(1.1f, -0.1f, 0f, 0.1f, 0.85f, 0f, 0.9f)),
+    FRUSTRATED("frustrated", "Frustrated", "#FF6B7A", FaceExpression(0.7f, -0.35f, 0f, 0.15f, -0.9f, 0f, -0.3f)),
+    FOCUSED("focused", "Focused", "#3FC1C9", FaceExpression(0.78f, 0.1f, 0f, 0.1f, -0.25f, 0f, 0.8f)),
     GRATEFUL("grateful", "Grateful", "#F5A3C7", FaceExpression(0f, 0.75f, 0.2f, 0.85f, 0f, 1f, 0.4f)),
     NOT_SURE("not_sure", "Not sure", "#C9C5D6", FaceExpression(0.9f, 0f, 0f, 0.1f, 0.25f, 0f, 0.1f));
 

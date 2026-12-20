@@ -140,11 +140,13 @@ fun WheelDialog(
     taken: Collection<String>,
     onDismiss: () -> Unit,
     onUse: (String) -> Unit,
-    title: String = "Pick a color"
+    title: String = "Pick a color",
+    extraProblem: (String) -> String? = { null }
 ) {
     val palette = Lately.palette
     var current by remember { mutableStateOf(start) }
     val clash = ColorRules.conflict(current, taken)
+    val problem = extraProblem(current)
     Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier.fillMaxWidth().background(palette.surface, CardShape).padding(20.dp),
@@ -159,13 +161,13 @@ fun WheelDialog(
             )
             Text(
                 if (clash != null) "Too close to a color you already use. Nudge the hue or brightness."
-                else "Looks distinct. Nice.",
+                else problem ?: "Looks distinct. Nice.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.inkSoft
             )
             LatelyButton(
                 "Use this color", onClick = { onUse(current) },
-                enabled = clash == null, modifier = Modifier.fillMaxWidth()
+                enabled = clash == null && problem == null, modifier = Modifier.fillMaxWidth()
             )
             LatelyButton("Cancel", onClick = onDismiss, style = ButtonStyle.Soft, modifier = Modifier.fillMaxWidth())
         }

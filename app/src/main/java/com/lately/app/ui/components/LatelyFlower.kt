@@ -235,6 +235,8 @@ fun LatelyFlower(
     val schemeColors = remember(schemeKey, monoHex, petals.size) {
         PetalSchemes.colors(PetalScheme.from(schemeKey), monoHex, petals.size)
     }
+    val faceColor = if (look.color == com.lately.app.ui.theme.FaceColor.CUSTOM)
+        com.lately.app.domain.model.parseHexColor(prefs?.string("faceCustom", "#FFD166") ?: "#FFD166") else look.color.color
     val tones = petals.mapIndexed { i, p -> palette.tone(schemeColors?.getOrNull(i) ?: p.color) }
     val description = buildString {
         append("Blossom, your flower. ")
@@ -319,7 +321,7 @@ fun LatelyFlower(
                 val tuftColors = petals.indices.map { i ->
                     lerp(tones[i].empty, tones[(i + 1) % petals.size].empty, 0.5f)
                 }
-                val earInner = lerp(look.color.color, CheekPink, 0.6f)
+                val earInner = lerp(faceColor, CheekPink, 0.6f)
 
                 onDrawBehind {
                     // Pulling the page down stretches Blossom, like a cat after a nap.
@@ -413,8 +415,8 @@ fun LatelyFlower(
                             faceC
                         )
                     }) {
-                        if (look.kind == FaceKind.CAT) drawEars(faceC, rc, look.color.color, earInner, e.ears, twitchL, twitchR)
-                        drawCircle(look.color.color, rc, faceC)
+                        if (look.kind == FaceKind.CAT) drawEars(faceC, rc, faceColor, earInner, e.ears, twitchL, twitchR)
+                        drawCircle(faceColor, rc, faceC)
                         drawFaceFeatures(faceC, rc, e, look.face, look.kind, FaceInk, bt, eyeShift, now)
                         drawAccessory(look.accessory, faceC, rc)
                     }

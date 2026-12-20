@@ -12,6 +12,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -42,7 +43,11 @@ fun LatelyTheme(
     content: @Composable () -> Unit
 ) {
     val resolved = if (themeMode == "AUTO") (if (isSystemInDarkTheme()) "DARK" else "LIGHT") else themeMode
-    val palette = paletteFor(resolved).withAccent(accentFor(accent))
+    val basePalette = paletteFor(resolved)
+    val palette = if (accent.startsWith("#")) {
+        val c = com.lately.app.domain.model.parseHexColor(accent)
+        basePalette.copy(accent = c, onAccent = if (c.luminance() > 0.4f) androidx.compose.ui.graphics.Color(0xFF15170B) else androidx.compose.ui.graphics.Color.White)
+    } else basePalette.withAccent(accentFor(accent))
 
     val colorScheme = if (palette.isDark) {
         darkColorScheme(
