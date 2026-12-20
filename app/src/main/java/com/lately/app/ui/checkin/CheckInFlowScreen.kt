@@ -423,6 +423,9 @@ private fun NoteStep(
     onBack: () -> Unit
 ) {
     val palette = Lately.palette
+    val prefs = com.lately.app.data.LocalAppPrefs.current
+    var shuffle by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val question = com.lately.app.domain.CheckInQuestions.pick(prefs, java.time.LocalDate.now(), mood, shuffle)
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.height(12.dp))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -433,9 +436,20 @@ private fun NoteStep(
             )
         }
         Spacer(Modifier.height(10.dp))
-        Text("Anything to remember?", style = MaterialTheme.typography.displayMedium)
+        AnimatedContent(
+            targetState = question.text,
+            transitionSpec = { (fadeIn(Motion.enter()) + scaleIn(Motion.soft(), initialScale = 0.95f)) togetherWith fadeOut(Motion.exit()) },
+            label = "question"
+        ) { q -> Text(q, style = MaterialTheme.typography.headlineMedium) }
         Spacer(Modifier.height(6.dp))
-        Text("Optional. Stays on this phone.", style = MaterialTheme.typography.bodyLarge, color = palette.inkSoft)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Optional. Stays on this phone.", style = MaterialTheme.typography.bodyLarge, color = palette.inkSoft, modifier = Modifier.weight(1f))
+            Text(
+                "Ask me another",
+                style = MaterialTheme.typography.labelLarge, color = palette.accent,
+                modifier = Modifier.bouncy(pressScale = 0.94f) { shuffle++ }.padding(vertical = 10.dp, horizontal = 4.dp)
+            )
+        }
         Spacer(Modifier.height(16.dp))
         BasicTextField(
             value = note,
@@ -451,7 +465,7 @@ private fun NoteStep(
                         .padding(18.dp)
                 ) {
                     if (note.isEmpty()) {
-                        Text("A thought, a win, a rough patch...", style = MaterialTheme.typography.bodyLarge, color = palette.inkSoft)
+                        Text(question.hint, style = MaterialTheme.typography.bodyLarge, color = palette.inkSoft)
                     }
                     inner()
                 }

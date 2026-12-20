@@ -85,6 +85,7 @@ private enum class YouPage(val title: String) {
     Hub("You"),
     Look("Look and Blossom"),
     Shop("Blossom shop"),
+    Questions("Check-in questions"),
     Reminders("Reminders"),
     Areas("Your areas"),
     Privacy("Privacy and data"),
@@ -129,6 +130,7 @@ fun ProfileScreen(
                 when (current) {
                     YouPage.Look -> LookPage(viewModel, user)
                     YouPage.Shop -> ShopScreen()
+                    YouPage.Questions -> QuestionsScreen()
                     YouPage.Reminders -> {
                         val ctx = LocalContext.current
                         RemindersScreen(user) { viewModel.setPrivateNotifications(ctx, user, it) }
@@ -204,6 +206,7 @@ private fun Hub(
     Spacer(Modifier.height(20.dp))
     Column(Modifier.reveal(2), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SettingRow("Look and Blossom", subtitle = "Theme, petals, face and extras", glyph = "palette", onClick = { open(YouPage.Look) })
+        SettingRow("Check-in questions", subtitle = "Pick Blossom's questions or write your own", glyph = "journal", onClick = { open(YouPage.Questions) })
         SettingRow("Blossom shop", subtitle = "Spend Dew on petals, hats and themes", glyph = "spark", onClick = { open(YouPage.Shop) })
         SettingRow("Reminders", subtitle = reminderSummary(com.lately.app.data.LocalAppPrefs.current), glyph = "bell", onClick = { open(YouPage.Reminders) })
         SettingRow("Your areas", subtitle = "Add or remove parts of life", glyph = "leaf", onClick = { open(YouPage.Areas) })
