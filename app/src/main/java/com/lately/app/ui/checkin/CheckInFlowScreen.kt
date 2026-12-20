@@ -519,10 +519,12 @@ private fun DoneStep(
             )
         }
         Spacer(Modifier.height(16.dp))
-        Text("Saved!", style = MaterialTheme.typography.displayLarge, textAlign = TextAlign.Center)
+        val headline = remember { listOf("Nailed it!", "Saved!", "Look at you!", "Done and dusted!", "Blossom approves!").random() }
+        val thanks = remember { listOf("Thanks for checking in with yourself.", "That was a small act of care.", "Your future self says thanks.", "One more day, noticed.").random() }
+        Text(headline, style = MaterialTheme.typography.displayLarge, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(
-            milestone ?: "Thanks for checking in with yourself.",
+            milestone ?: thanks,
             style = MaterialTheme.typography.bodyLarge, color = if (milestone != null) palette.ink else palette.inkSoft, textAlign = TextAlign.Center
         )
         Spacer(Modifier.weight(1f))
