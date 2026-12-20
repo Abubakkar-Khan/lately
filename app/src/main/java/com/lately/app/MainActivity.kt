@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(user?.themeMode) { user?.themeMode?.let { prefs.edit().putString("theme", it).apply() } }
 
             val appPrefs = (application as LatelyApplication).prefs
+            com.lately.app.ui.theme.Motion.intensity = appPrefs.float(com.lately.app.ui.theme.Motion.INTENSITY_KEY, 1f)
             LatelyTheme(
                 themeMode = themeMode,
                 accent = user?.accent ?: "AUTO",

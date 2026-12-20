@@ -46,6 +46,33 @@ class GameEngine(private val repository: LatelyRepository, private val prefs: Ap
         prefs.set(QUEST_XP, prefs.int(QUEST_XP, 0) + quest.reward)
     }
 
+    // ---- Little things: tiny daily activities that earn Dew ----------------------------
+
+    /** True when [id] was already done today. Reads state, so the UI updates. */
+    fun activityDone(id: String): Boolean = prefs.string("act:$id", "") == LocalDate.now().toString()
+
+    /** Marks [id] done for today and adds [reward] Dew (and XP). Returns false if it was already done. */
+    fun completeActivity(id: String, reward: Int): Boolean {
+        if (activityDone(id)) return false
+        prefs.set("act:$id", LocalDate.now().toString())
+        prefs.set(QUEST_XP, prefs.int(QUEST_XP, 0) + reward)
+        return true
+    }
+
+    /** Today's gift: the same amount all day, between 5 and 15. */
+    fun giftAmount(): Int = 5 + Math.floorMod(LocalDate.now().toEpochDay().toInt() * 7, 11)
+
+    /** Saves "one good thing" as a short journal entry, so it is kept with your other writing. */
+    suspend fun saveGoodThing(text: String) {
+        val now = System.currentTimeMillis()
+        repository.saveJournalEntry(
+            com.lately.app.data.model.JournalEntryEntity(
+                dateString = LocalDate.now().toString(), createdAt = now, updatedAt = now,
+                body = text.trim(), prompt = "One good thing"
+            )
+        )
+    }
+
     /** Spends Dew on [id]. Returns false when there is not enough. */
     fun buy(id: String, dew: Int): Boolean {
         val price = Shop.price(id)

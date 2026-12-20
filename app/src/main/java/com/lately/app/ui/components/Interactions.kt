@@ -53,7 +53,7 @@ fun Modifier.bouncy(
             }
         }
     }
-    val depth = 1f - pressScale
+    val depth = (1f - pressScale) * Motion.intensity.coerceIn(0.6f, 1.4f)
     this
         .graphicsLayer {
             // Squash and stretch: pressing flattens a touch more than it narrows.

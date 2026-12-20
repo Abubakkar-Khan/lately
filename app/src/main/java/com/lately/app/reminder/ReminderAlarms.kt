@@ -151,15 +151,14 @@ class ReminderReceiver : BroadcastReceiver() {
     }
 
     private fun createChannel(context: Context, manager: NotificationManager, id: String, sound: ReminderSound) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         if (manager.getNotificationChannel(id) != null) return
         val importance = if (sound == ReminderSound.SILENT) NotificationManager.IMPORTANCE_LOW else NotificationManager.IMPORTANCE_DEFAULT
         val channel = NotificationChannel(id, "Reminders: ${sound.label}", importance).apply {
             description = "Gentle prompts to pause and check in"
             when {
                 sound == ReminderSound.SILENT -> setSound(null, null)
-                sound.rawName != null -> setSound(
-                    Uri.parse("android.resource://${context.packageName}/raw/${sound.rawName}"),
+                sound.raw != null -> setSound(
+                    Uri.parse("android.resource://${context.packageName}/${sound.raw}"),
                     AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build()
                 )
             }

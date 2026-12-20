@@ -78,14 +78,13 @@ fun GameCard(game: GameEngine, modifier: Modifier = Modifier) {
         }
     }
 
-    val dewShown by androidx.compose.animation.core.animateIntAsState(s.dew, androidx.compose.animation.core.tween(700, easing = Motion.EaseOut), label = "dew")
     LatelyCard(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 LevelBadge(s.level)
                 Column(Modifier.weight(1f)) {
                     Text(s.title, style = MaterialTheme.typography.titleMedium)
-                    Text("Level ${s.level}  ·  $dewShown Dew", style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft)
+                    Text("Level ${s.level}  ·  ${s.totalXp} XP", style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft)
                 }
                 StreakPill(s.streak)
             }
@@ -183,8 +182,12 @@ private fun QuestRow(q: Game.Quest, game: GameEngine) {
                     .bouncy(pressScale = 0.92f) { game.claim(q) }
                     .background(palette.accent, CircleShape)
                     .padding(horizontal = 14.dp, vertical = 8.dp)
-            ) { Text("Claim +${q.reward}", style = MaterialTheme.typography.labelLarge, color = palette.onAccent) }
-            else -> Text("+${q.reward}", style = MaterialTheme.typography.labelLarge, color = palette.inkSoft)
+            ) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Claim", style = MaterialTheme.typography.labelLarge, color = palette.onAccent)
+                    com.lately.app.ui.components.DewAmount(q.reward, prefix = "+", color = palette.onAccent, coin = 16.dp)
+                }
+            }
+            else -> com.lately.app.ui.components.DewAmount(q.reward, prefix = "+", color = palette.inkSoft, coin = 16.dp)
         }
     }
 }

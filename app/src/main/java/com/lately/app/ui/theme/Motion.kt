@@ -34,18 +34,24 @@ object Motion {
     const val Bloom = 1400
     const val StaggerStep = 70L
     const val MaxStagger = 4
+    const val INTENSITY_KEY = "motionIntensity"
+
+    /** 0.55 calm, 1 normal, 1.5 extra poppy. Set once from settings; springs and presses read it. */
+    @Volatile var intensity: Float = 1f
+
+    private fun damping(base: Float) = (base / kotlin.math.sqrt(intensity)).coerceIn(0.22f, 0.95f)
 
     /** Presses: a little give and a gentle rebound. */
-    fun <T> tactile(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.6f, stiffness = 520f)
+    fun <T> tactile(): FiniteAnimationSpec<T> = spring(dampingRatio = damping(0.6f), stiffness = 520f)
 
     /** Fills and levels: glides in and settles with at most a whisper of overshoot. */
     fun <T> fill(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.86f, stiffness = 120f)
 
     /** Larger movement (indicators, sizes): settles slowly with a hint of overshoot. */
-    fun <T> soft(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.78f, stiffness = 180f)
+    fun <T> soft(): FiniteAnimationSpec<T> = spring(dampingRatio = damping(0.78f), stiffness = 180f)
 
     /** Liquid and jelly: visibly wobbles before resting. */
-    fun <T> jelly(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.38f, stiffness = 140f)
+    fun <T> jelly(): FiniteAnimationSpec<T> = spring(dampingRatio = damping(0.38f), stiffness = 140f)
 
     /** Interruptible slides between steps. */
     fun <T> glide(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.92f, stiffness = 170f)

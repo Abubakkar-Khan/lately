@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -146,14 +147,23 @@ fun TodayScreen(
     ) {
         Spacer(Modifier.height(20.dp))
 
-        Column(Modifier.reveal(0)) {
-            Text(
-                text = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault())),
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.inkSoft
-            )
-            Spacer(Modifier.height(4.dp))
-            Text("${greeting()}, ${user.name}", style = MaterialTheme.typography.displayMedium, maxLines = 2)
+        val game = com.lately.app.data.LocalGame.current
+        val gameState by (game?.state ?: kotlinx.coroutines.flow.emptyFlow()).collectAsState(initial = null)
+        Row(Modifier.fillMaxWidth().reveal(0), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault())),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.inkSoft
+                )
+                Spacer(Modifier.height(4.dp))
+                Text("${greeting()}, ${user.name}", style = MaterialTheme.typography.displayMedium, maxLines = 2)
+            }
+            val dew = gameState?.dew
+            if (game != null && game.enabled && dew != null) {
+                Spacer(Modifier.width(12.dp))
+                com.lately.app.ui.components.DewChip(dew, Modifier.padding(top = 2.dp))
+            }
         }
 
         val state = ui
@@ -172,6 +182,7 @@ fun TodayScreen(
                     celebrateKey = celebrateKey.takeIf { it > 0 },
                     dizzyKey = dizzyKey,
                     pull = { pullPx.floatValue / maxPull },
+                    onPet = { game?.completeActivity("pet", 5) },
                     onPetalClick = viewModel::selectArea
                 )
             }
@@ -235,6 +246,8 @@ fun TodayScreen(
 
             com.lately.app.data.LocalGame.current?.let { game ->
                 GameCard(game, Modifier.reveal(3))
+                Spacer(Modifier.height(16.dp))
+                LittleThingsCard(game, Modifier.reveal(3))
                 Spacer(Modifier.height(16.dp))
             }
 

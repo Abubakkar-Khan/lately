@@ -99,12 +99,15 @@ enum class ReminderVoice(val label: String, val lines: List<Pair<String, String>
     }
 }
 
-/** Sounds a reminder can use. Files live in res/raw and are generated tones. */
-enum class ReminderSound(val label: String, val rawName: String?) {
-    POP("Pop", "lately_pop"),
-    CHIME("Chime", "lately_chime"),
-    BUBBLE("Bubble", "lately_bubble"),
-    SPARKLE("Sparkle", "lately_sparkle"),
+/**
+ * Sounds a reminder can use. Files live in res/raw and are generated tones. They are referenced
+ * by id (not by name) so release resource shrinking keeps them.
+ */
+enum class ReminderSound(val label: String, val raw: Int?) {
+    POP("Pop", com.lately.app.R.raw.lately_pop),
+    CHIME("Chime", com.lately.app.R.raw.lately_chime),
+    BUBBLE("Bubble", com.lately.app.R.raw.lately_bubble),
+    SPARKLE("Sparkle", com.lately.app.R.raw.lately_sparkle),
     SYSTEM("Phone default", null),
     SILENT("Silent", null);
 

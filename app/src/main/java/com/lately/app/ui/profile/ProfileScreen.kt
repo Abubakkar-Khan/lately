@@ -104,6 +104,9 @@ fun ProfileScreen(
     var page by rememberSaveable { mutableStateOf(YouPage.Hub) }
     // Hidden tabs stay composed, so only the visible one may answer the Back button.
     BackHandler(enabled = LocalTabActive.current && page != YouPage.Hub) { page = YouPage.Hub }
+    // Leaving the You tab closes any settings page, so coming back always starts at the top.
+    val tabActive = LocalTabActive.current
+    LaunchedEffect(tabActive) { if (!tabActive) page = YouPage.Hub }
 
     AnimatedContent(
         targetState = page,
@@ -467,6 +470,17 @@ private fun AccessibilityPage(viewModel: ProfileViewModel, user: UserEntity) {
         FlowRow2 {
             TextSizes.forEach { (value, label) ->
                 ChoicePill(label, user.textScale == value, { viewModel.setTextScale(value) })
+            }
+        }
+        Text("Motion", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "How bouncy everything feels. Calm settles fast, Extra poppy wobbles more.",
+            style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft
+        )
+        val prefsM = com.lately.app.data.LocalAppPrefs.current
+        if (prefsM != null) FlowRow2 {
+            listOf(0.55f to "Calm", 1f to "Normal", 1.5f to "Extra poppy").forEach { (v, label) ->
+                ChoicePill(label, prefsM.float(com.lately.app.ui.theme.Motion.INTENSITY_KEY, 1f) == v, { prefsM.set(com.lately.app.ui.theme.Motion.INTENSITY_KEY, v) })
             }
         }
         SettingRow(

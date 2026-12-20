@@ -5,10 +5,11 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import com.lately.app.data.model.UserEntity
 
-/** Blossom's whole face: a plain flower face, or a small cat with ears. */
+/** Blossom's whole face: a plain flower face, a small cat, or Mochi, a round bunny-kitten with floppy ears. */
 enum class FaceKind(val label: String) {
     FLOWER("Flower"),
-    CAT("Cat")
+    CAT("Cat"),
+    MOCHI("Mochi")
 }
 
 enum class PetalShape(val label: String) {

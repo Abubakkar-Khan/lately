@@ -191,7 +191,21 @@ fun DrawScope.drawFaceFeatures(
     val curve = e.curve.coerceIn(-1f, 1f)
     val grin = e.grin.coerceIn(0f, 1f)
 
-    if (kind == FaceKind.CAT) {
+    if (kind == FaceKind.MOCHI) {
+        // Three soft whiskers on each cheek.
+        for (side in listOf(-1f, 1f)) {
+            for (k in -1..1) {
+                val y0 = c.y + r * (0.2f + 0.07f * k)
+                drawLine(
+                    ink.copy(alpha = 0.45f),
+                    Offset(c.x + side * r * 0.62f, y0),
+                    Offset(c.x + side * r * 0.98f, y0 + k * r * 0.07f),
+                    strokeWidth = r * 0.03f, cap = StrokeCap.Round
+                )
+            }
+        }
+    }
+    if (kind != FaceKind.FLOWER) {
         // A tiny nose and a small "w" mouth: simple, and easy to read at any size.
         val noseY = c.y + r * 0.13f
         drawOval(NoseColor, Offset(c.x - r * 0.05f, noseY - r * 0.03f), Size(r * 0.1f, r * 0.07f))
@@ -263,6 +277,32 @@ fun DrawScope.drawEars(c: Offset, r: Float, color: Color, inner: Color, perk: Fl
         }) {
             drawPath(ear, color)
             withTransform({ scale(0.52f, 0.56f, Offset(0f, r * 0.1f)) }) { drawPath(ear, inner) }
+        }
+    }
+}
+
+/**
+ * Mochi's long, floppy ears. [perk] -1 droops them out to the sides, 1 stands them up.
+ * They sway a little with [sway] so they feel soft.
+ */
+fun DrawScope.drawBunnyEars(c: Offset, r: Float, color: Color, inner: Color, perk: Float, sway: Float) {
+    val p = perk.coerceIn(-1f, 1f)
+    val length = r * (0.95f + 0.1f * p)
+    for (side in listOf(-1f, 1f)) {
+        val base = Offset(c.x + side * r * 0.42f, c.y - r * 0.72f)
+        val tilt = side * (14f + (1f - p) * 30f) + sway * side
+        val ear = Path().apply {
+            moveTo(-r * 0.2f, r * 0.15f)
+            cubicTo(-r * 0.27f, -length * 0.5f, -r * 0.16f, -length, 0f, -length)
+            cubicTo(r * 0.16f, -length, r * 0.27f, -length * 0.5f, r * 0.2f, r * 0.15f)
+            close()
+        }
+        withTransform({
+            translate(base.x, base.y)
+            rotate(tilt, Offset.Zero)
+        }) {
+            drawPath(ear, color)
+            withTransform({ scale(0.5f, 0.78f, Offset(0f, r * 0.05f)) }) { drawPath(ear, inner) }
         }
     }
 }

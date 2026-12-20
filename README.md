@@ -41,7 +41,7 @@ Built with Kotlin, Jetpack Compose, Room and WorkManager.
 | **Mood calendar** | Every day as a little face. Month view with a day sheet, and a Year view with 12 mini months. |
 | **Journal** | Write with or without a prompt (prompts adapt to your mood). Drafts autosave as you type. |
 | **You** | Look and Blossom (9 themes, 8 accents, face, petals, extras), reminders, your areas, privacy and data, accessibility, about. |
-| **Blossom** | Mirrors your mood. It blinks, yawns, twitches its ears, looks where you tap, purrs when held, sleeps late at night, stretches when you pull the page down, gets dizzy if you shake the phone, and spins its mane on request. |
+| **Blossom** | Mirrors your mood. It blinks, yawns, twitches its ears, looks where you tap, purrs when held, sleeps late at night, stretches when you pull the page down, gets dizzy if you shake the phone. |
 
 Swipe left and right between **Today, Lately, Journal and You**, or tap the bar. The round **+** starts a check-in or a journal entry.
 
@@ -99,7 +99,7 @@ The database is version 5. Every step only adds columns or drops a table, so exi
 
 Blossom is drawn entirely in code (`ui/components/LatelyFlower.kt`, `FaceDrawing.kt`).
 
-**Structure.** One large mane petal per life area, small decorative tufts between them, and a face that never spins. A petal never changes size; how much time an area got fills it from the bottom. The empty part is a tinted vessel with an outline, so a half-full petal still looks finished.
+**Structure.** One large mane petal per life area, small decorative tufts between them, and a face in the middle. A petal never changes size; how much time an area got fills it from the bottom. The empty part is a tinted vessel with an outline, so a half-full petal still looks finished.
 
 **Customization** (all free, all optional):
 
@@ -131,7 +131,7 @@ With no mood picked, the face comes from the average fill level and never frowns
 
 **Liveliness.** Ears twitch, it blinks, yawns every so often, looks toward where you tap, purrs while you hold its face (with a soft haptic if haptics are on), sleeps with drifting "z" late at night, and bobs with the breath. Dots drift around it. Pulling the Today page past the top stretches it, shaking the phone makes it dizzy (spiral eyes), and saving a check-in makes it hop.
 
-**Spin.** The **Spin** button on Today turns only the mane. It lands on one area with a small pop of sparkles and a kind nudge such as "A little time for it today?". There are no points and no rewards.
+**Pet Blossom.** Hold its face for about two seconds and it purrs; once a day that also earns a little Dew.
 
 **Performance.** The petal shapes are built once per size (`drawWithCache`). Everything that moves is read at draw time from animated values, so per-frame work is only transforms and a few paths, with no recomposition.
 
@@ -269,7 +269,13 @@ They use PlantUML's built-in layout, so Graphviz is not needed.
 * **Game layer.** Levels, forgiving streaks (one missed day a week is forgiven), three daily quests, Dew and the Blossom shop. Everything can be switched off or unlocked in one tap.
 * **Check-in questions.** Mood-aware defaults plus your own.
 * **Backup and restore.** One JSON file with data, settings, reminders and unlocks.
-* **Widget.** A five-mood home-screen widget.
+* **Widget.** A home-screen widget with all ten moods; it follows the phone's light or dark mode.
+* **Mochi.** A second character: a round bunny-kitten with floppy ears and whiskers (60 Dew in the shop).
+* **Little things.** Four tiny daily activities on Today that earn Dew: a daily gift, petting Blossom, one good thing (saved to the journal) and a bubble-pop game.
+* **Dew coin.** Dew has its own coin (a gold coin with a drop cut out). Your balance shows on Today and in the shop, and buying opens a dialog with the price, your balance before and after, and a small celebration.
+* **Motion intensity.** Calm, Normal or Extra poppy, in Accessibility.
+* **App icon.** A six-petal flower with a smiling center on a transparent background, with a themed monochrome version.
+* **Spin removed.**
 
 Small cosmetic settings live in `AppPrefs` (SharedPreferences), not Room, so no database migration was needed.
 ## 18. Credits

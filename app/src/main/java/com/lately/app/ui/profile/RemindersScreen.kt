@@ -335,9 +335,7 @@ private fun ReminderEditor(
 }
 
 private fun playSound(context: android.content.Context, sound: ReminderSound) {
-    val raw = sound.rawName ?: return
-    val id = context.resources.getIdentifier(raw, "raw", context.packageName)
-    if (id == 0) return
+    val id = sound.raw ?: return
     runCatching {
         MediaPlayer.create(context, id)?.apply { setOnCompletionListener { it.release() }; start() }
     }

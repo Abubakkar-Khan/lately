@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -11,8 +11,8 @@
         android:id="@+id/widget_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="How are you feeling?"
-        android:textColor="#FFF6F3EC"
+        android:text="@string/widget_title"
+        android:textColor="@color/widget_ink"
         android:textSize="15sp"
         android:textStyle="bold" />
 
@@ -21,21 +21,32 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:text="Tap one. Blossom does the rest."
-        android:textColor="#FFA3A0AA"
+        android:text="@string/widget_sub"
+        android:textColor="@color/widget_ink_soft"
         android:textSize="12sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="6dp"
         android:layout_weight="1"
         android:orientation="horizontal">
-
-        <TextView android:id="@+id/mood_happy" style="@style/WidgetMood" android:background="@drawable/widget_pill_happy" android:text="Happy" />
-        <TextView android:id="@+id/mood_calm" style="@style/WidgetMood" android:background="@drawable/widget_pill_calm" android:text="Calm" />
-        <TextView android:id="@+id/mood_excited" style="@style/WidgetMood" android:background="@drawable/widget_pill_excited" android:text="Excited" />
-        <TextView android:id="@+id/mood_sad" style="@style/WidgetMood" android:background="@drawable/widget_pill_sad" android:text="Sad" />
-        <TextView android:id="@+id/mood_tired" style="@style/WidgetMood" android:background="@drawable/widget_pill_tired" android:text="Tired" />
+        <TextView android:id="@+id/mood_happy" style="@style/WidgetMood" android:background="@drawable/widget_pill_happy" android:text="@string/mood_happy" />
+        <TextView android:id="@+id/mood_calm" style="@style/WidgetMood" android:background="@drawable/widget_pill_calm" android:text="@string/mood_calm" />
+        <TextView android:id="@+id/mood_excited" style="@style/WidgetMood" android:background="@drawable/widget_pill_excited" android:text="@string/mood_excited" />
+        <TextView android:id="@+id/mood_sad" style="@style/WidgetMood" android:background="@drawable/widget_pill_sad" android:text="@string/mood_sad" />
+        <TextView android:id="@+id/mood_tired" style="@style/WidgetMood" android:background="@drawable/widget_pill_tired" android:text="@string/mood_tired" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+        <TextView android:id="@+id/mood_anxious" style="@style/WidgetMood" android:background="@drawable/widget_pill_anxious" android:text="@string/mood_anxious" />
+        <TextView android:id="@+id/mood_frustrated" style="@style/WidgetMood" android:background="@drawable/widget_pill_frustrated" android:text="@string/mood_frustrated" />
+        <TextView android:id="@+id/mood_focused" style="@style/WidgetMood" android:background="@drawable/widget_pill_focused" android:text="@string/mood_focused" />
+        <TextView android:id="@+id/mood_grateful" style="@style/WidgetMood" android:background="@drawable/widget_pill_grateful" android:text="@string/mood_grateful" />
+        <TextView android:id="@+id/mood_not_sure" style="@style/WidgetMood" android:background="@drawable/widget_pill_not_sure" android:text="@string/mood_not_sure" />
     </LinearLayout>
 </LinearLayout>

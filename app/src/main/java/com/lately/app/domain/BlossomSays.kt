@@ -48,6 +48,4 @@ object BlossomSays {
     /** True when Blossom should look sleepy: late at night and no check-in yet. */
     fun isNight(now: LocalTime): Boolean = now.hour >= 23 || now.hour < 5
 
-    /** A gentle nudge after the spinner lands on [area]. */
-    fun spinNudge(area: String): String = "Your spin landed on $area. A little time for it today?"
 }

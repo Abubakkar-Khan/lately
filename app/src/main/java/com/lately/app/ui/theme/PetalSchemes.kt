@@ -38,22 +38,37 @@ object PetalSchemes {
         else -> distinct(scheme.colors, count)
     }
 
-    /** Lighter and darker shades of one color, nudged in hue and saturation so neighbors differ. */
+    /**
+     * Shades of one color, alternating light and dark so neighbours stand apart. Each shade is
+     * checked against the ones before it and nudged in hue until it is clearly different.
+     */
     private fun shades(hex: String, count: Int): List<Color> {
         val hsl = FloatArray(3)
         ColorUtils.colorToHSL(parseHexColor(hex).toArgb(), hsl)
         val n = count.coerceAtLeast(1)
-        return List(n) { i ->
+        val chosen = ArrayList<String>()
+        for (i in 0 until n) {
             val t = if (n == 1) 0.5f else i / (n - 1f)
-            // Alternate light and dark so neighbouring petals never blend into each other.
             val order = if (i % 2 == 0) t else 1f - t
-            val l = 0.34f + 0.5f * order
-            val h = (hsl[0] + (if (i % 2 == 0) 7f else -7f) * (i / 2)) % 360f
-            val s = (hsl[1] * (0.85f + 0.25f * (1f - order))).coerceIn(0.15f, 1f)
-            Color(ColorUtils.HSLToColor(floatArrayOf((h + 360f) % 360f, s, l)))
+            var l = 0.32f + 0.52f * order
+            var h = hsl[0]
+            val s = (hsl[1] * (0.85f + 0.25f * (1f - order))).coerceIn(0.2f, 1f)
+            var candidate = toHex(h, s, l)
+            var step = 0
+            while (ColorRules.conflict(candidate, chosen) != null && step < 24) {
+                step++
+                // Walk outward in hue (+8, -8, +16, ...) and lightness until it is distinct.
+                h = (hsl[0] + (if (step % 2 == 0) 1 else -1) * 8f * ((step + 1) / 2) + 360f) % 360f
+                l = (l + if (step % 3 == 0) 0.05f else 0f).let { if (it > 0.86f) 0.3f else it }
+                candidate = toHex(h, s, l)
+            }
+            chosen += candidate
         }
+        return chosen.map { parseHexColor(it) }
     }
 
+    private fun toHex(h: Float, s: Float, l: Float): String =
+        ColorRules.toHex(ColorUtils.HSLToColor(floatArrayOf(h, s, l.coerceIn(0f, 1f))))
     /** The scheme's colors in order; when more petals than colors exist, extra ones are found by hue. */
     private fun distinct(base: List<String>, count: Int): List<Color> {
         val chosen = ArrayList<String>()

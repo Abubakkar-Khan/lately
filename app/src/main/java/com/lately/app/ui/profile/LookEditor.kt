@@ -79,12 +79,7 @@ fun LookEditor(
     val game = com.lately.app.data.LocalGame.current
     var hint by remember { mutableStateOf<String?>(null) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        hint?.let { id ->
-            Text(
-                "That one costs ${com.lately.app.domain.Shop.price(id)} Dew. Earn Dew with check-ins and quests, then unlock it in the Blossom shop.",
-                style = MaterialTheme.typography.bodyMedium, color = palette.accent
-            )
-        }
+        hint?.let { id -> BuyDialog(id, shopLabel(id), onDismiss = { hint = null }) }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             LatelyFlower(
                 petals = demo,
@@ -97,7 +92,7 @@ fun LookEditor(
         Group("Face")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FaceKind.entries.forEach {
-                ChoicePill(it.label, look.kind == it, { onLook(look.copy(kind = it)) })
+                GatePill(game, "kind:${it.name}", it.label, look.kind == it, { hint = it }) { onLook(look.copy(kind = it)) }
             }
         }
 

@@ -119,6 +119,7 @@ data class GameState(
 /** Things Dew (earned XP) can be spent on. Ids look like "shape:SPOON". Anything not listed is free. */
 object Shop {
     val prices: Map<String, Int> = buildMap {
+        put("kind:MOCHI", 60)
         mapOf("BOW" to 40, "GLASSES" to 40, "SHADES" to 60, "SPARKLES" to 70, "PARTY" to 80, "HEADPHONES" to 90, "HALO" to 90, "WIZARD" to 100, "CROWN" to 120)
             .forEach { (k, v) -> put("accessory:$k", v) }
         mapOf("DAISY" to 40, "FLOWING" to 50, "SPOON" to 60, "BLADE" to 60, "CLOUD" to 80)
