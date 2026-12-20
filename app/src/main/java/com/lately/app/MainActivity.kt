@@ -11,6 +11,7 @@ import com.lately.app.domain.model.Session
 import com.lately.app.ui.navigation.LatelyNavHost
 import com.lately.app.ui.theme.FlowerLook
 import com.lately.app.ui.theme.LatelyTheme
+import com.lately.app.ui.theme.flowerLook
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,10 +29,11 @@ class MainActivity : ComponentActivity() {
 
             LatelyTheme(
                 themeMode = themeMode,
+                accent = user?.accent ?: "AUTO",
                 textScale = user?.textScale ?: 1f,
                 reduceMotion = user?.reduceMotion ?: false,
                 haptics = user?.haptics ?: false,
-                look = user?.let { FlowerLook.parse(it.petalShape, it.faceStyle, it.accessory, it.faceColor, it.fillStyle) } ?: FlowerLook.Default
+                look = user?.flowerLook() ?: FlowerLook.Default
             ) {
                 LatelyNavHost(repository = repository, session = session, initialTheme = cachedTheme)
             }

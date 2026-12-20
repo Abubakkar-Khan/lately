@@ -74,6 +74,7 @@ import com.lately.app.ui.theme.FlowerLook
 import com.lately.app.ui.theme.Lately
 import com.lately.app.ui.theme.LatelyTheme
 import com.lately.app.ui.theme.Motion
+import com.lately.app.ui.theme.withLook
 import com.lately.app.ui.theme.areaTone
 
 private const val STEP_INTRO = 0
@@ -94,8 +95,8 @@ private val CustomAreasSaver = listSaver<List<AreaDraft>, List<String>>(
 )
 
 private val LookSaver = listSaver<FlowerLook, String>(
-    save = { listOf(it.shape.name, it.face.name, it.accessory.name, it.color.name, it.fill.name) },
-    restore = { FlowerLook.parse(it[0], it[1], it[2], it[3], it[4]) }
+    save = { listOf(it.kind.name, it.shape.name, it.face.name, it.accessory.name, it.color.name, it.fill.name) },
+    restore = { FlowerLook.parse(it[0], it[1], it[2], it[3], it[4], it[5]) }
 )
 
 /**
@@ -114,12 +115,13 @@ fun OnboardingFlow(
     var customAreas by rememberSaveable(stateSaver = CustomAreasSaver) { mutableStateOf(emptyList<AreaDraft>()) }
     var theme by rememberSaveable { mutableStateOf(initialTheme) }
     var look by rememberSaveable(stateSaver = LookSaver) { mutableStateOf(FlowerLook.Default) }
+    var accent by rememberSaveable { mutableStateOf("AUTO") }
     var reminder by rememberSaveable { mutableStateOf("NONE") }
 
     BackHandler(enabled = step > STEP_INTRO) { step -= 1 }
 
     // The chosen theme and look apply to this flow right away, so choices are never abstract.
-    LatelyTheme(themeMode = theme, look = look) {
+    LatelyTheme(themeMode = theme, accent = accent, look = look) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -176,8 +178,8 @@ fun OnboardingFlow(
                     }
 
                     STEP_LOOK -> LookStep(
-                        theme = theme, look = look,
-                        onTheme = { theme = it }, onLook = { look = it },
+                        theme = theme, accent = accent, look = look,
+                        onTheme = { theme = it }, onAccent = { accent = it }, onLook = { look = it },
                         onContinue = { step = STEP_REMINDER }
                     )
 
@@ -197,12 +199,8 @@ fun OnboardingFlow(
                                     isOnboarded = true,
                                     reminderPeriod = reminder,
                                     themeMode = theme,
-                                    petalShape = look.shape.name,
-                                    faceStyle = look.face.name,
-                                    accessory = look.accessory.name,
-                                    faceColor = look.color.name,
-                                    fillStyle = look.fill.name
-                                ),
+                                    accent = accent
+                                ).withLook(look),
                                 chosen
                             )
                         }
@@ -374,8 +372,10 @@ private fun AreasStep(
 @Composable
 private fun LookStep(
     theme: String,
+    accent: String,
     look: FlowerLook,
     onTheme: (String) -> Unit,
+    onAccent: (String) -> Unit,
     onLook: (FlowerLook) -> Unit,
     onContinue: () -> Unit
 ) {
@@ -390,7 +390,7 @@ private fun LookStep(
                 style = MaterialTheme.typography.bodyLarge, color = palette.inkSoft
             )
             Spacer(Modifier.height(16.dp))
-            LookEditor(themeMode = theme, look = look, onTheme = onTheme, onLook = onLook)
+            LookEditor(themeMode = theme, accent = accent, look = look, onTheme = onTheme, onAccent = onAccent, onLook = onLook)
         }
         Spacer(Modifier.height(12.dp))
         LatelyButton("Continue", onContinue, modifier = Modifier.fillMaxWidth())

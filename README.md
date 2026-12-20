@@ -10,7 +10,7 @@ Kotlin, Jetpack Compose, Room, WorkManager.
 
 Swipe left and right between four pages, or tap the bar: **Today**, **Lately**, **Journal**, **You**. The round "+" starts a check-in or a journal entry.
 
-- **Blossom.** Your companion: a cat with a lion's mane. Each life area is one mane petal, with small tufts between them. Petals never change size; color fills them to show how much time an area got, and they look good at any level.
+- **Blossom.** Your companion: a flower with a lion's-mane ring of petals. Its face is a small, simple cat by default, or a plain flower face if you prefer. Each life area is one mane petal, with small tufts between them. Petals never change size; color fills them to show how much time an area got, and they look good at any level.
   - It mirrors your mood: face, ears, brows and cheeks change with the mood you pick.
   - It is alive: ears twitch, whiskers wiggle, it blinks, yawns, looks where you tap, purrs when you hold its face, falls asleep late at night, and a soft mood glow and drifting sparkles surround it.
   - **Spin** turns only the mane, face stays put, and lands on one area with a kind nudge. No points, no rewards.
@@ -18,10 +18,11 @@ Swipe left and right between four pages, or tap the bar: **Today**, **Lately**, 
 - **Check in.** Pick a mood (10 words, strength Gentle, Medium or Strong, optional context). A mood alone is a complete check-in. Optionally drag a petal to fill it for each part of life, then add a note.
 - **Lately.** Week, month, year or a custom range, moods, a month calendar of your days (tap a day to see it), per-area charts, notes, and gentle comparisons with the previous period. Set an optional aim for each area and see how you sit against it.
 - **Journal.** Write with or without a prompt; prompts adapt to your mood. Entries autosave as drafts while you type.
-- **You.** Look and Blossom (theme Black, Dusk or Light; petal shape Soft, Leaf, Heart or Mane; petal fill Soft curve, Liquid flow or Bands; face, face color and extras), reminders (presets or an exact time, optional private notifications), your areas, privacy and data (export as JSON, clear check-ins or journal, start over), accessibility (text size, reduce motion, haptics) and about.
+- **You.** Look and Blossom (9 themes: Black, Dusk, Ocean, Forest, Berry, Light, Sand, Sky, Mint; 8 accent colors; face Flower or Cat; eye styles; 10 face colors; petal shapes Soft, Leaf, Heart, Mane, Daisy; petal fill Soft curve, Liquid flow or Bands; extras like crown, glasses, bow and sparkles), reminders (presets or an exact time, optional private notifications), your areas, privacy and data (export as JSON, clear check-ins or journal, start over), accessibility (text size, reduce motion, haptics) and about.
 
 ## Design notes
 
+- Settings are saved one change at a time and the Look page updates on the tap itself, so quick taps never undo each other.
 - Flat: solid colors, no shadows or gloss. Depth comes from color blocks and spacing. Pressing a control shrinks it a touch.
 - No emoji. Every icon and face is drawn in code (`ui/components/Glyphs.kt`, `FaceDrawing.kt`).
 - Area colors are re-toned per theme (`AreaTone` in `ui/theme/Color.kt`).
@@ -42,7 +43,7 @@ app/src/main/java/com/lately/app
     components/   flower, faces, glyphs, buttons, fields, charts, sheets
     onboarding/   welcome, name, areas, look, reminder, privacy
     today/ checkin/ journal/ lately/ profile/ navigation/
-app/schemas/  exported Room schemas (database version 4, with real migrations from 2)
+app/schemas/  exported Room schemas (database version 5, with real migrations from 2)
 ```
 
 ## Build

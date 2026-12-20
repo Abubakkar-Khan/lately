@@ -10,11 +10,8 @@ import com.lately.app.data.model.UserEntity
 import com.lately.app.data.repository.LatelyRepository
 import com.lately.app.domain.model.AreaDraft
 import com.lately.app.reminder.ReminderScheduler
-import com.lately.app.ui.theme.Accessory
-import com.lately.app.ui.theme.FaceColor
-import com.lately.app.ui.theme.FaceStyle
-import com.lately.app.ui.theme.FillStyle
-import com.lately.app.ui.theme.PetalShape
+import com.lately.app.ui.theme.FlowerLook
+import com.lately.app.ui.theme.withLook
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -47,16 +44,10 @@ class ProfileViewModel(private val repository: LatelyRepository) : ViewModel() {
 
     fun setHaptics(on: Boolean) = update { it.copy(haptics = on) }
 
-    fun setPetalShape(v: PetalShape) = update { it.copy(petalShape = v.name) }
+    /** Saves the whole look in one write, so quick taps can never undo each other. */
+    fun setLook(look: FlowerLook) = update { it.withLook(look) }
 
-    fun setFaceStyle(v: FaceStyle) = update { it.copy(faceStyle = v.name) }
-
-    fun setAccessory(v: Accessory) = update { it.copy(accessory = v.name) }
-
-    fun setFaceColor(v: FaceColor) = update { it.copy(faceColor = v.name) }
-
-    fun setFillStyle(v: FillStyle) = update { it.copy(fillStyle = v.name) }
-
+    fun setAccent(key: String) = update { it.copy(accent = key) }
     /** Changes the reminder and reschedules it. [time] only matters for the CUSTOM period. */
     fun setReminder(context: Context, user: UserEntity, period: String, time: String = user.reminderTime) {
         val appContext = context.applicationContext

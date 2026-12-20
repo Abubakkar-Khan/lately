@@ -73,7 +73,7 @@ import com.lately.app.ui.components.reveal
 import com.lately.app.ui.navigation.LocalTabActive
 import com.lately.app.ui.theme.BlobShape
 import com.lately.app.ui.theme.CardShape
-import com.lately.app.ui.theme.FlowerLook
+import com.lately.app.ui.theme.flowerLook
 import com.lately.app.ui.theme.Lately
 import com.lately.app.ui.theme.Motion
 import com.lately.app.ui.theme.areaTone
@@ -214,21 +214,20 @@ private fun reminderSummary(user: UserEntity): String {
 
 @Composable
 private fun LookPage(viewModel: ProfileViewModel, user: UserEntity) {
-    val look = FlowerLook.parse(user.petalShape, user.faceStyle, user.accessory, user.faceColor, user.fillStyle)
+    // This page is the only editor, so it keeps its own state: a tap shows its result at once,
+    // and the saved copy echoing back can never flicker over a quicker second tap.
+    var look by remember { mutableStateOf(user.flowerLook()) }
+    var theme by remember { mutableStateOf(user.themeMode) }
+    var accent by remember { mutableStateOf(user.accent) }
     LookEditor(
-        themeMode = user.themeMode,
+        themeMode = theme,
+        accent = accent,
         look = look,
-        onTheme = viewModel::setTheme,
-        onLook = {
-            viewModel.setPetalShape(it.shape)
-            viewModel.setFaceStyle(it.face)
-            viewModel.setAccessory(it.accessory)
-            viewModel.setFaceColor(it.color)
-            viewModel.setFillStyle(it.fill)
-        }
+        onTheme = { theme = it; viewModel.setTheme(it) },
+        onAccent = { accent = it; viewModel.setAccent(it) },
+        onLook = { look = it; viewModel.setLook(it) }
     )
 }
-
 // ---- Reminders ----------------------------------------------------------
 
 @OptIn(ExperimentalLayoutApi::class)

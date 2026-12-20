@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import com.lately.app.domain.FaceExpression
 import com.lately.app.ui.theme.Accessory
+import com.lately.app.ui.theme.FaceKind
+import com.lately.app.ui.theme.LocalFlowerLook
 import com.lately.app.ui.theme.CheekPink
 import com.lately.app.ui.theme.FaceInk
 import com.lately.app.ui.theme.FaceStyle
@@ -64,49 +66,68 @@ fun rememberAnimatedExpression(target: FaceExpression): AnimatedExpression {
 
 /** A face with no disc behind it, for badges that supply their own background. */
 @Composable
-fun MoodFace(expression: FaceExpression, modifier: Modifier = Modifier, ink: Color = FaceInk, style: FaceStyle = FaceStyle.CLASSIC) {
+fun MoodFace(
+    expression: FaceExpression,
+    modifier: Modifier = Modifier,
+    ink: Color = FaceInk,
+    style: FaceStyle = FaceStyle.CLASSIC,
+    kind: FaceKind = LocalFlowerLook.current.kind
+) {
     Canvas(modifier) {
-        drawFaceFeatures(center, size.minDimension / 2f, expression, style, ink, 0f, Offset.Zero)
+        drawFaceFeatures(center, size.minDimension / 2f, expression, style, kind, ink, 0f, Offset.Zero)
     }
 }
 
 /**
- * Eyes, brows, cheeks, nose and a little cat mouth around [c], all flat shapes. [blinkT] runs
- * 0..1 and the eyes squash shut near its end; [gaze] nudges the eyes toward where it looks.
+ * Eyes, brows, cheeks and a mouth around [c], all flat shapes. A cat also gets a tiny nose and a
+ * small "w" mouth; a flower gets a plain smile. [blinkT] runs 0..1 and the eyes squash shut near
+ * its end; [gaze] nudges the eyes toward where it looks.
  */
 fun DrawScope.drawFaceFeatures(
     c: Offset,
     r: Float,
     e: FaceExpression,
     style: FaceStyle,
+    kind: FaceKind,
     ink: Color,
     blinkT: Float,
     gaze: Offset
 ) {
     val blink = if (blinkT > 0.92f) 1f - sin((blinkT - 0.92f) / 0.08f * PI.toFloat()) * 0.95f else 1f
-    val eyeY = c.y - r * 0.12f
+    val eyeY = c.y - r * 0.04f
     val closed = ((0.3f - e.open) / 0.2f).coerceIn(0f, 1f)
     val happy = e.happyEyes.coerceIn(0f, 1f)
     val normalAlpha = (1f - closed) * (1f - happy)
 
     for (side in listOf(-1f, 1f)) {
-        val ex = c.x + side * r * 0.4f + gaze.x
+        val ex = c.x + side * r * 0.38f + gaze.x
         val ey = eyeY + gaze.y
 
         if (normalAlpha > 0.01f) {
             val a = normalAlpha
             when (style) {
                 FaceStyle.CLASSIC -> {
-                    val rx = r * 0.115f
-                    val ry = r * 0.16f * e.open.coerceAtLeast(0.15f) * blink
+                    val rx = r * 0.12f
+                    val ry = r * 0.165f * e.open.coerceAtLeast(0.15f) * blink
                     drawOval(ink.copy(alpha = a), Offset(ex - rx, ey - ry), Size(rx * 2, ry * 2))
                     if (e.open > 0.45f) {
-                        drawCircle(Color.White.copy(alpha = a), r * 0.045f, Offset(ex - rx * 0.32f, ey - ry * 0.42f))
+                        drawCircle(Color.White.copy(alpha = a), r * 0.05f, Offset(ex - rx * 0.3f, ey - ry * 0.4f))
+                    }
+                }
+
+                FaceStyle.SPARKLE -> {
+                    // Big shiny eyes: the cutest setting.
+                    val rx = r * 0.155f
+                    val ry = r * 0.2f * e.open.coerceAtLeast(0.15f) * blink
+                    drawOval(ink.copy(alpha = a), Offset(ex - rx, ey - ry), Size(rx * 2, ry * 2))
+                    if (e.open > 0.4f) {
+                        drawCircle(Color.White.copy(alpha = a), r * 0.065f, Offset(ex - rx * 0.28f, ey - ry * 0.42f))
+                        drawCircle(Color.White.copy(alpha = a * 0.9f), r * 0.03f, Offset(ex + rx * 0.35f, ey + ry * 0.38f))
                     }
                 }
 
                 FaceStyle.DOTS -> {
-                    val dot = r * 0.09f * (0.55f + 0.45f * e.open.coerceAtMost(1f)) * (0.25f + 0.75f * blink)
+                    val dot = r * 0.095f * (0.55f + 0.45f * e.open.coerceAtMost(1f)) * (0.25f + 0.75f * blink)
                     drawCircle(ink.copy(alpha = a), dot, Offset(ex, ey))
                 }
 
@@ -137,7 +158,7 @@ fun DrawScope.drawFaceFeatures(
         }
 
         if (abs(e.brow) > 0.05f) {
-            val browY = ey - r * 0.28f
+            val browY = ey - r * 0.29f
             val inner = Offset(ex - side * r * 0.15f, browY - e.brow * r * 0.1f)
             val outer = Offset(ex + side * r * 0.15f, browY)
             drawLine(
@@ -147,65 +168,79 @@ fun DrawScope.drawFaceFeatures(
         }
 
         drawOval(
-            CheekPink.copy(alpha = 0.55f * e.cheeks.coerceIn(0f, 1f)),
-            Offset(c.x + side * r * 0.66f - r * 0.15f, c.y + r * 0.1f),
-            Size(r * 0.3f, r * 0.18f)
+            CheekPink.copy(alpha = 0.6f * e.cheeks.coerceIn(0f, 1f)),
+            Offset(c.x + side * r * 0.64f - r * 0.14f, c.y + r * 0.13f),
+            Size(r * 0.28f, r * 0.16f)
         )
     }
 
-    // Nose: a small rounded triangle between the eyes.
-    val noseY = c.y + r * 0.06f
-    val nose = Path().apply {
-        moveTo(c.x - r * 0.1f, noseY)
-        quadraticBezierTo(c.x, noseY - r * 0.04f, c.x + r * 0.1f, noseY)
-        quadraticBezierTo(c.x + r * 0.06f, noseY + r * 0.09f, c.x, noseY + r * 0.11f)
-        quadraticBezierTo(c.x - r * 0.06f, noseY + r * 0.09f, c.x - r * 0.1f, noseY)
-        close()
-    }
-    drawPath(nose, NoseColor)
-
-    // Cat mouth: a short line down from the nose, then a curve each way. A smile lifts the
-    // outer ends; a downturn drops them. A grin opens the mouth.
     val curve = e.curve.coerceIn(-1f, 1f)
     val grin = e.grin.coerceIn(0f, 1f)
-    val mc = Offset(c.x, noseY + r * 0.2f)
-    val mw = r * (0.2f + 0.1f * curve.coerceAtLeast(0f))
-    val endLift = -curve * r * 0.09f
-    val dip = r * (0.09f + 0.07f * curve.coerceAtLeast(0f))
-    if (grin > 0.02f) {
-        val open = Path().apply {
-            moveTo(c.x - mw * 0.9f, mc.y + endLift * 0.4f)
-            quadraticBezierTo(c.x, mc.y + dip * 3.2f * grin + dip, c.x + mw * 0.9f, mc.y + endLift * 0.4f)
-            quadraticBezierTo(c.x, mc.y - dip * 0.2f, c.x - mw * 0.9f, mc.y + endLift * 0.4f)
-            close()
+
+    if (kind == FaceKind.CAT) {
+        // A tiny nose and a small "w" mouth: simple, and easy to read at any size.
+        val noseY = c.y + r * 0.13f
+        drawOval(NoseColor, Offset(c.x - r * 0.05f, noseY - r * 0.03f), Size(r * 0.1f, r * 0.07f))
+        val mc = Offset(c.x, noseY + r * 0.1f)
+        val mw = r * (0.11f + 0.05f * curve.coerceAtLeast(0f))
+        val endLift = -curve * r * 0.05f
+        val dip = r * (0.05f + 0.04f * curve.coerceAtLeast(0f))
+        if (grin > 0.02f) {
+            val open = Path().apply {
+                moveTo(c.x - mw * 0.9f, mc.y + endLift * 0.5f)
+                quadraticBezierTo(c.x, mc.y + r * (0.22f * grin + 0.08f), c.x + mw * 0.9f, mc.y + endLift * 0.5f)
+                close()
+            }
+            drawPath(open, ink)
+            if (grin > 0.4f) {
+                clipPath(open) { drawCircle(CheekPink, mw * 0.5f, Offset(c.x, mc.y + r * (0.22f * grin + 0.08f))) }
+            }
         }
-        drawPath(open, ink)
-        if (grin > 0.35f) {
-            clipPath(open) { drawCircle(CheekPink, mw * 0.5f, Offset(c.x, mc.y + dip * 3.4f * grin + dip)) }
+        val mouth = Path().apply {
+            moveTo(c.x, noseY + r * 0.045f)
+            lineTo(mc.x, mc.y)
+            moveTo(mc.x, mc.y)
+            quadraticBezierTo(c.x - mw * 0.5f, mc.y + dip, c.x - mw, mc.y + endLift)
+            moveTo(mc.x, mc.y)
+            quadraticBezierTo(c.x + mw * 0.5f, mc.y + dip, c.x + mw, mc.y + endLift)
         }
+        drawPath(mouth, ink, style = Stroke(r * 0.055f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    } else {
+        // A plain flower face: just a smile (or a soft downturn when the mood asks for it).
+        val mw = r * (0.2f + 0.08f * curve.coerceAtLeast(0f))
+        val my = c.y + r * 0.2f
+        val depth = curve * r * 0.28f
+        val mouth = Path().apply {
+            moveTo(c.x - mw, my)
+            quadraticBezierTo(c.x, my + depth * 2f, c.x + mw, my)
+            if (grin > 0.02f) {
+                quadraticBezierTo(c.x, my + depth * 2f * (1f - grin), c.x - mw, my)
+                close()
+            }
+        }
+        if (grin > 0.02f) {
+            drawPath(mouth, ink)
+            if (grin > 0.35f) clipPath(mouth) { drawCircle(CheekPink, mw * 0.55f, Offset(c.x, my + depth * 1.3f)) }
+        }
+        drawPath(mouth, ink, style = Stroke(r * 0.07f, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
-    val mouth = Path().apply {
-        moveTo(c.x, noseY + r * 0.11f)
-        lineTo(mc.x, mc.y)
-        moveTo(mc.x, mc.y)
-        quadraticBezierTo(c.x - mw * 0.5f, mc.y + dip, c.x - mw, mc.y + endLift)
-        moveTo(mc.x, mc.y)
-        quadraticBezierTo(c.x + mw * 0.5f, mc.y + dip, c.x + mw, mc.y + endLift)
-    }
-    drawPath(mouth, ink, style = Stroke(r * 0.07f, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
-/** Two pointed ears. [perk] runs -1 (flat back) to 1 (alert); [twitchL] and [twitchR] are degrees. */
+/**
+ * Two small round ears. [perk] runs -1 (flat to the sides) to 1 (alert); [twitchL] and
+ * [twitchR] are degrees.
+ */
 fun DrawScope.drawEars(c: Offset, r: Float, color: Color, inner: Color, perk: Float, twitchL: Float, twitchR: Float) {
-    val length = r * (0.58f + 0.14f * perk.coerceIn(-1f, 1f))
-    val splay = 14f + (1f - perk.coerceIn(-1f, 1f)) * 20f
+    val p = perk.coerceIn(-1f, 1f)
+    val length = r * (0.4f + 0.06f * p)
+    val splay = 16f + (1f - p) * 22f
     for (side in listOf(-1f, 1f)) {
-        val base = Offset(c.x + side * r * 0.66f, c.y - r * 0.68f)
+        val base = Offset(c.x + side * r * 0.6f, c.y - r * 0.7f)
         val twitch = if (side < 0) twitchL else twitchR
         val ear = Path().apply {
-            moveTo(-r * 0.36f, r * 0.12f)
-            quadraticBezierTo(-r * 0.34f, -length * 0.75f, 0f, -length)
-            quadraticBezierTo(r * 0.34f, -length * 0.75f, r * 0.36f, r * 0.12f)
+            moveTo(-r * 0.3f, r * 0.12f)
+            cubicTo(-r * 0.3f, -length * 0.55f, -r * 0.12f, -length, 0f, -length)
+            cubicTo(r * 0.12f, -length, r * 0.3f, -length * 0.55f, r * 0.3f, r * 0.12f)
             close()
         }
         withTransform({
@@ -213,29 +248,23 @@ fun DrawScope.drawEars(c: Offset, r: Float, color: Color, inner: Color, perk: Fl
             rotate(side * splay + twitch * side, Offset.Zero)
         }) {
             drawPath(ear, color)
-            withTransform({ scale(0.5f, 0.55f, Offset(0f, r * 0.1f)) }) { drawPath(ear, inner) }
+            withTransform({ scale(0.52f, 0.56f, Offset(0f, r * 0.1f)) }) { drawPath(ear, inner) }
         }
     }
 }
 
-/** Three whiskers each side. [wiggle] is a small angle in degrees. */
-fun DrawScope.drawWhiskers(c: Offset, r: Float, ink: Color, wiggle: Float) {
-    for (side in listOf(-1f, 1f)) {
-        for (k in 0..2) {
-            val start = Offset(c.x + side * r * 0.72f, c.y + r * (0.12f + k * 0.1f))
-            val spread = (k - 1) * 14f + wiggle * (1f + k * 0.4f)
-            withTransform({ rotate(side * spread, start) }) {
-                drawLine(
-                    ink.copy(alpha = 0.55f), start, Offset(start.x + side * r * 0.48f, start.y),
-                    strokeWidth = r * 0.032f, cap = StrokeCap.Round
-                )
-            }
-        }
-    }
+private fun starPath(cx: Float, cy: Float, s: Float) = Path().apply {
+    moveTo(cx, cy - s)
+    quadraticBezierTo(cx, cy, cx + s, cy)
+    quadraticBezierTo(cx, cy, cx, cy + s)
+    quadraticBezierTo(cx, cy, cx - s, cy)
+    quadraticBezierTo(cx, cy, cx, cy - s)
+    close()
 }
 
 /** Flat accessories drawn on top of the face disc of radius [r] centered at [c]. */
 fun DrawScope.drawAccessory(accessory: Accessory, c: Offset, r: Float) {
+    val eyeY = c.y - r * 0.04f
     when (accessory) {
         Accessory.NONE -> Unit
 
@@ -258,7 +287,7 @@ fun DrawScope.drawAccessory(accessory: Accessory, c: Offset, r: Float) {
         }
 
         Accessory.BOW -> {
-            val k = Offset(c.x - r * 0.66f, c.y - r * 0.78f)
+            val k = Offset(c.x - r * 0.6f, c.y - r * 0.8f)
             val bow = Color(0xFFFF6F9C)
             for (side in listOf(-1f, 1f)) {
                 val wing = Path().apply {
@@ -272,25 +301,61 @@ fun DrawScope.drawAccessory(accessory: Accessory, c: Offset, r: Float) {
             drawCircle(Color(0xFFE0507F), r * 0.1f, k)
         }
 
+        Accessory.CROWN -> {
+            val y = c.y - r * 0.9f
+            val w = r * 0.34f
+            val gold = Color(0xFFFFC94D)
+            val crown = Path().apply {
+                moveTo(c.x - w, y)
+                lineTo(c.x - w, y - r * 0.3f)
+                lineTo(c.x - w * 0.5f, y - r * 0.14f)
+                lineTo(c.x, y - r * 0.34f)
+                lineTo(c.x + w * 0.5f, y - r * 0.14f)
+                lineTo(c.x + w, y - r * 0.3f)
+                lineTo(c.x + w, y)
+                close()
+            }
+            drawPath(crown, gold, style = androidx.compose.ui.graphics.drawscope.Fill)
+            drawPath(crown, gold, style = Stroke(r * 0.05f, join = StrokeJoin.Round))
+            for (dx in listOf(-w, 0f, w)) {
+                drawCircle(Color(0xFFFF6F9C), r * 0.04f, Offset(c.x + dx, y - r * (if (dx == 0f) 0.34f else 0.3f)))
+            }
+        }
+
+        Accessory.GLASSES -> {
+            val rim = Color(0xFF3A2F45)
+            for (side in listOf(-1f, 1f)) {
+                drawCircle(rim, r * 0.22f, Offset(c.x + side * r * 0.38f, eyeY), style = Stroke(r * 0.05f))
+                drawLine(rim, Offset(c.x + side * r * 0.6f, eyeY), Offset(c.x + side * r * 0.86f, eyeY - r * 0.04f), strokeWidth = r * 0.045f, cap = StrokeCap.Round)
+            }
+            drawLine(rim, Offset(c.x - r * 0.16f, eyeY), Offset(c.x + r * 0.16f, eyeY), strokeWidth = r * 0.045f, cap = StrokeCap.Round)
+        }
+
         Accessory.SHADES -> {
-            val y = c.y - r * 0.12f
-            val lensW = r * 0.52f
+            val lensW = r * 0.5f
             val lensH = r * 0.34f
             val glass = Color(0xFF1E1A24)
             for (side in listOf(-1f, 1f)) {
                 drawRoundRect(
                     glass,
-                    Offset(c.x + side * r * 0.4f - lensW / 2f, y - lensH / 2f),
+                    Offset(c.x + side * r * 0.38f - lensW / 2f, eyeY - lensH / 2f),
                     Size(lensW, lensH), CornerRadius(lensH * 0.45f)
                 )
                 drawLine(
                     Color.White.copy(alpha = 0.35f),
-                    Offset(c.x + side * r * 0.4f - lensW * 0.25f, y - lensH * 0.2f),
-                    Offset(c.x + side * r * 0.4f - lensW * 0.05f, y - lensH * 0.2f),
+                    Offset(c.x + side * r * 0.38f - lensW * 0.25f, eyeY - lensH * 0.2f),
+                    Offset(c.x + side * r * 0.38f - lensW * 0.05f, eyeY - lensH * 0.2f),
                     strokeWidth = r * 0.04f, cap = StrokeCap.Round
                 )
             }
-            drawLine(glass, Offset(c.x - r * 0.12f, y), Offset(c.x + r * 0.12f, y), strokeWidth = r * 0.06f)
+            drawLine(glass, Offset(c.x - r * 0.12f, eyeY), Offset(c.x + r * 0.12f, eyeY), strokeWidth = r * 0.06f)
+        }
+
+        Accessory.SPARKLES -> {
+            val star = Color(0xFFFFE27A)
+            drawPath(starPath(c.x + r * 0.95f, c.y - r * 0.8f, r * 0.17f), star)
+            drawPath(starPath(c.x + r * 1.15f, c.y - r * 0.4f, r * 0.1f), star)
+            drawPath(starPath(c.x - r * 1.0f, c.y - r * 0.62f, r * 0.12f), star)
         }
     }
 }

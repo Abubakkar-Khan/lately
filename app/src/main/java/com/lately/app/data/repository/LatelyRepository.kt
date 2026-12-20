@@ -13,6 +13,8 @@ import com.lately.app.domain.NameValidator
 import com.lately.app.domain.model.AreaDraft
 import com.lately.app.domain.model.Session
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
@@ -25,6 +27,7 @@ class LatelyRepository(private val database: LatelyDatabase) {
     private val checkInDao = database.checkInDao()
     private val journalDao = database.journalDao()
     private val iso = DateTimeFormatter.ISO_LOCAL_DATE
+    private val userLock = Mutex()
 
     // ---- Profile and settings -------------------------------------------
 
@@ -41,10 +44,15 @@ class LatelyRepository(private val database: LatelyDatabase) {
         }
     }
 
-    /** Applies one change to the profile or its settings. */
+    /**
+     * Applies one change to the profile or its settings. Changes run one at a time, so two quick
+     * taps can never read the same old settings and overwrite each other.
+     */
     suspend fun updateUser(change: (UserEntity) -> UserEntity) {
-        val user = userDao.getUser() ?: return
-        userDao.insertOrUpdate(change(user))
+        userLock.withLock {
+            val user = userDao.getUser() ?: return@withLock
+            userDao.insertOrUpdate(change(user))
+        }
     }
 
     // ---- Areas ---------------------------------------------------------

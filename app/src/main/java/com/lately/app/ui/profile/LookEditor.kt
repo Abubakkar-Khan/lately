@@ -31,27 +31,36 @@ import com.lately.app.domain.model.PetalData
 import com.lately.app.ui.components.ChoicePill
 import com.lately.app.ui.components.LatelyFlower
 import com.lately.app.ui.components.bouncy
+import com.lately.app.ui.theme.AccentChoice
 import com.lately.app.ui.theme.Accessory
 import com.lately.app.ui.theme.BlobShape
 import com.lately.app.ui.theme.CardShape
 import com.lately.app.ui.theme.FaceColor
+import com.lately.app.ui.theme.FaceKind
 import com.lately.app.ui.theme.FaceStyle
 import com.lately.app.ui.theme.FillStyle
 import com.lately.app.ui.theme.FlowerLook
 import com.lately.app.ui.theme.Lately
 import com.lately.app.ui.theme.PetalShape
+import com.lately.app.ui.theme.ThemeOptions
 import com.lately.app.ui.theme.paletteFor
+import com.lately.app.ui.theme.withAccent
 
 /**
- * Pick a theme and dress Blossom, with a live preview. Used in onboarding and in You.
- * Nothing is locked and every choice can change any time.
+ * Pick a theme and an accent, and dress Blossom, with a live preview. Used in onboarding and in
+ * You. Nothing is locked and every choice can change any time.
+ *
+ * The caller owns the values: it must update them the moment a callback fires, so every tap
+ * shows its result right away.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LookEditor(
     themeMode: String,
+    accent: String,
     look: FlowerLook,
     onTheme: (String) -> Unit,
+    onAccent: (String) -> Unit,
     onLook: (FlowerLook) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -67,59 +76,71 @@ fun LookEditor(
                 petals = demo,
                 expression = Mood.HAPPY.expression,
                 look = look,
-                ambient = false,
-                modifier = Modifier.size(210.dp)
+                modifier = Modifier.size(220.dp)
             )
         }
 
-        Text("Theme", style = MaterialTheme.typography.titleMedium)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ThemeTile("Black", "DARK", themeMode, Modifier.weight(1f)) { onTheme("DARK") }
-            ThemeTile("Dusk", "DUSK", themeMode, Modifier.weight(1f)) { onTheme("DUSK") }
-            ThemeTile("Light", "LIGHT", themeMode, Modifier.weight(1f)) { onTheme("LIGHT") }
-        }
-
-        Text("Petal shape", style = MaterialTheme.typography.titleMedium)
+        Group("Face")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PetalShape.entries.forEach {
-                ChoicePill(it.label, look.shape == it, { onLook(look.copy(shape = it)) })
+            FaceKind.entries.forEach {
+                ChoicePill(it.label, look.kind == it, { onLook(look.copy(kind = it)) })
             }
         }
 
-        Text("Petal fill", style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FillStyle.entries.forEach {
-                ChoicePill(it.label, look.fill == it, { onLook(look.copy(fill = it)) })
-            }
-        }
-
-        Text("Face", style = MaterialTheme.typography.titleMedium)
+        Group("Eyes")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FaceStyle.entries.forEach {
                 ChoicePill(it.label, look.face == it, { onLook(look.copy(face = it)) })
             }
         }
 
-        Text("Face color", style = MaterialTheme.typography.titleMedium)
+        Group("Face color")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             FaceColor.entries.forEach { c ->
-                val picked = look.color == c
-                Box(
-                    Modifier
-                        .size(48.dp)
-                        .semantics { selected = picked; contentDescription = c.label }
-                        .bouncy(role = Role.RadioButton, pressScale = 0.9f) { onLook(look.copy(color = c)) }
-                        .then(if (picked) Modifier.border(3.dp, palette.ink, CircleShape) else Modifier)
-                        .padding(5.dp)
-                        .background(c.color, CircleShape)
-                )
+                Swatch(c.label, c.color, look.color == c) { onLook(look.copy(color = c)) }
             }
         }
 
-        Text("Extras", style = MaterialTheme.typography.titleMedium)
+        Group("Petal shape")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PetalShape.entries.forEach {
+                ChoicePill(it.label, look.shape == it, { onLook(look.copy(shape = it)) })
+            }
+        }
+
+        Group("Petal fill")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FillStyle.entries.forEach {
+                ChoicePill(it.label, look.fill == it, { onLook(look.copy(fill = it)) })
+            }
+        }
+
+        Group("Extras")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Accessory.entries.forEach {
                 ChoicePill(it.label, look.accessory == it, { onLook(look.copy(accessory = it)) })
+            }
+        }
+
+        Group("Theme")
+        ThemeOptions.chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { (mode, label) ->
+                    ThemeTile(label, mode, themeMode, accent, Modifier.weight(1f)) { onTheme(mode) }
+                }
+            }
+        }
+
+        Group("Accent color")
+        Text(
+            "Buttons, highlights and the tab bar.",
+            style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            AccentChoice.entries.forEach { choice ->
+                val color = if (choice == AccentChoice.AUTO) paletteFor(themeMode).accent
+                else if (paletteFor(themeMode).isDark) choice.onDark else choice.onLight
+                Swatch(choice.label, color, accent == choice.name, ring = choice == AccentChoice.AUTO) { onAccent(choice.name) }
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -127,10 +148,37 @@ fun LookEditor(
 }
 
 @Composable
+private fun Group(title: String) {
+    Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
+}
+
+@Composable
+private fun Swatch(
+    label: String,
+    color: androidx.compose.ui.graphics.Color,
+    picked: Boolean,
+    ring: Boolean = false,
+    onClick: () -> Unit
+) {
+    val palette = Lately.palette
+    Box(
+        Modifier
+            .size(48.dp)
+            .semantics { selected = picked; contentDescription = label }
+            .bouncy(role = Role.RadioButton, pressScale = 0.9f, onClick = onClick)
+            .then(if (picked) Modifier.border(3.dp, palette.ink, CircleShape) else Modifier)
+            .padding(5.dp)
+            .background(color, CircleShape)
+            .then(if (ring && !picked) Modifier.border(2.dp, palette.inkSoft, CircleShape) else Modifier)
+    )
+}
+
+@Composable
 fun ThemeTile(
     label: String,
     mode: String,
     selectedMode: String,
+    accent: String,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
@@ -143,13 +191,13 @@ fun ThemeTile(
             .bouncy(role = Role.RadioButton, pressScale = 0.96f, onClick = onClick)
             .background(preview.bg, CardShape)
             .then(if (picked) Modifier.border(3.dp, palette.accent, CardShape) else Modifier)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
-            Box(Modifier.size(26.dp).background(preview.accent, BlobShape(seed = 2)))
-            Box(Modifier.size(26.dp).background(preview.surface, BlobShape(seed = 5)))
+            Box(Modifier.size(24.dp).background(preview.accent, BlobShape(seed = 2)))
+            Box(Modifier.size(24.dp).background(preview.surface, BlobShape(seed = 5)))
         }
-        Text(label, style = MaterialTheme.typography.labelLarge, color = preview.ink)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = preview.ink, maxLines = 1)
     }
 }

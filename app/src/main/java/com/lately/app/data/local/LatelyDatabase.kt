@@ -20,7 +20,7 @@ import com.lately.app.data.model.UserEntity
         AreaCheckInEntity::class,
         JournalEntryEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class LatelyDatabase : RoomDatabase() {
@@ -76,6 +76,14 @@ abstract class LatelyDatabase : RoomDatabase() {
             }
         }
 
+        /** v4 -> v5: choice of face (flower or cat) and a custom accent color. */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE users ADD COLUMN faceKind TEXT NOT NULL DEFAULT 'CAT'")
+                db.execSQL("ALTER TABLE users ADD COLUMN accent TEXT NOT NULL DEFAULT 'AUTO'")
+            }
+        }
+
         fun getInstance(context: Context): LatelyDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: open(context.applicationContext).also { INSTANCE = it }
@@ -83,7 +91,7 @@ abstract class LatelyDatabase : RoomDatabase() {
         }
 
         private fun build(context: Context) = Room.databaseBuilder(context, LatelyDatabase::class.java, NAME)
-            .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             // Version 1 predates the life-areas model and cannot be carried over.
             .fallbackToDestructiveMigrationFrom(1)
             .build()

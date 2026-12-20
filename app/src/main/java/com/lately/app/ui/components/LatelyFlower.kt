@@ -51,6 +51,7 @@ import com.lately.app.domain.model.PetalData
 import com.lately.app.ui.theme.AreaTone
 import com.lately.app.ui.theme.CheekPink
 import com.lately.app.ui.theme.FaceInk
+import com.lately.app.ui.theme.FaceKind
 import com.lately.app.ui.theme.FillStyle
 import com.lately.app.ui.theme.FlowerLook
 import com.lately.app.ui.theme.Lately
@@ -391,10 +392,9 @@ fun LatelyFlower(
                             faceC
                         )
                     }) {
-                        drawEars(faceC, rc, look.color.color, earInner, e.ears, twitchL, twitchR)
+                        if (look.kind == FaceKind.CAT) drawEars(faceC, rc, look.color.color, earInner, e.ears, twitchL, twitchR)
                         drawCircle(look.color.color, rc, faceC)
-                        drawFaceFeatures(faceC, rc, e, look.face, FaceInk, bt, eyeShift)
-                        drawWhiskers(faceC, rc, FaceInk, if (motion) 3f * sin(p * 3f) else 0f)
+                        drawFaceFeatures(faceC, rc, e, look.face, look.kind, FaceInk, bt, eyeShift)
                         drawAccessory(look.accessory, faceC, rc)
                     }
                     if (sleepy && motion) drawSleepZ(faceC, rc, p)
@@ -463,6 +463,14 @@ private fun petalPath(shape: PetalShape, rIn: Float, len: Float, halfW: Float, t
             quadraticBezierTo(halfW * 0.3f + tipDx, tipY - len * 0.03f, tipDx, tipY + len * 0.1f)
             quadraticBezierTo(-halfW * 0.3f + tipDx, tipY - len * 0.03f, -halfW * 0.6f + tipDx, tipY + len * 0.05f)
             cubicTo(-halfW * 1.25f, tipY + len * 0.2f, -halfW * 1.3f, -rIn - len * 0.1f, 0f, baseY)
+        }
+
+        PetalShape.DAISY -> {
+            // Long, slim petals like a daisy.
+            val hw = halfW * 0.62f
+            moveTo(0f, baseY)
+            cubicTo(hw * 1.2f, -rIn - len * 0.2f, hw * 1.1f + tipDx, tipY + len * 0.12f, tipDx, tipY)
+            cubicTo(-hw * 1.1f + tipDx, tipY + len * 0.12f, -hw * 1.2f, -rIn - len * 0.2f, 0f, baseY)
         }
 
         PetalShape.FLOWING -> {

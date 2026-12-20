@@ -23,7 +23,9 @@ data class UserEntity(
     @ColumnInfo(defaultValue = "'CLASSIC'") val faceStyle: String = "CLASSIC",
     @ColumnInfo(defaultValue = "'NONE'") val accessory: String = "NONE",
     @ColumnInfo(defaultValue = "'BUTTER'") val faceColor: String = "BUTTER",
-    @ColumnInfo(defaultValue = "'SOFT'") val fillStyle: String = "SOFT"
+    @ColumnInfo(defaultValue = "'SOFT'") val fillStyle: String = "SOFT",
+    @ColumnInfo(defaultValue = "'CAT'") val faceKind: String = "CAT", // FLOWER or CAT
+    @ColumnInfo(defaultValue = "'AUTO'") val accent: String = "AUTO" // AUTO follows the theme
 )
 
 /** A part of life the person chooses to track (work, health, faith, ...). */

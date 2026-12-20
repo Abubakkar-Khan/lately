@@ -29,13 +29,14 @@ object Lately {
 @Composable
 fun LatelyTheme(
     themeMode: String = "DARK",
+    accent: String = "AUTO",
     textScale: Float = 1f,
     reduceMotion: Boolean = false,
     haptics: Boolean = false,
     look: FlowerLook = FlowerLook.Default,
     content: @Composable () -> Unit
 ) {
-    val palette = paletteFor(themeMode)
+    val palette = paletteFor(themeMode).withAccent(accentFor(accent))
 
     val colorScheme = if (palette.isDark) {
         darkColorScheme(
