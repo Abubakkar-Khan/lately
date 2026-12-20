@@ -361,6 +361,46 @@ fun DrawScope.drawAccessory(accessory: Accessory, c: Offset, r: Float) {
             drawLine(glass, Offset(c.x - r * 0.12f, eyeY), Offset(c.x + r * 0.12f, eyeY), strokeWidth = r * 0.06f)
         }
 
+        Accessory.HALO -> {
+            drawOval(Color(0xFFFFE27A), Offset(c.x - r * 0.45f, c.y - r * 1.2f), Size(r * 0.9f, r * 0.24f), style = Stroke(r * 0.07f))
+        }
+
+        Accessory.HEADPHONES -> {
+            val band = Color(0xFF3A2F45)
+            drawArc(band, 180f, 180f, false, Offset(c.x - r * 1.02f, c.y - r * 1.05f), Size(r * 2.04f, r * 2.1f), style = Stroke(r * 0.09f, cap = StrokeCap.Round))
+            for (side in listOf(-1f, 1f)) {
+                drawRoundRect(
+                    Color(0xFFFF6F9C),
+                    Offset(c.x + side * r * 1.02f - r * 0.12f, c.y - r * 0.28f), Size(r * 0.24f, r * 0.56f), CornerRadius(r * 0.1f)
+                )
+            }
+        }
+
+        Accessory.WIZARD -> {
+            val hat = Color(0xFF5B3FD1)
+            val cone = Path().apply {
+                moveTo(c.x - r * 0.55f, c.y - r * 0.78f)
+                quadraticBezierTo(c.x - r * 0.2f, c.y - r * 1.3f, c.x + r * 0.18f, c.y - r * 1.75f)
+                quadraticBezierTo(c.x + r * 0.3f, c.y - r * 1.2f, c.x + r * 0.55f, c.y - r * 0.78f)
+                close()
+            }
+            drawPath(cone, hat)
+            drawRoundRect(hat, Offset(c.x - r * 0.8f, c.y - r * 0.86f), Size(r * 1.6f, r * 0.14f), CornerRadius(r * 0.07f))
+            drawPath(starPath(c.x - r * 0.05f, c.y - r * 1.15f, r * 0.1f), Color(0xFFFFE27A))
+        }
+
+        Accessory.PARTY -> {
+            val cone = Path().apply {
+                moveTo(c.x - r * 0.32f, c.y - r * 0.84f)
+                lineTo(c.x, c.y - r * 1.55f)
+                lineTo(c.x + r * 0.32f, c.y - r * 0.84f)
+                close()
+            }
+            drawPath(cone, Color(0xFFFF6F9C))
+            drawLine(Color(0xFFFFE27A), Offset(c.x - r * 0.2f, c.y - r * 1.1f), Offset(c.x + r * 0.2f, c.y - r * 1.0f), strokeWidth = r * 0.06f, cap = StrokeCap.Round)
+            drawCircle(Color(0xFFFFE27A), r * 0.08f, Offset(c.x, c.y - r * 1.55f))
+        }
+
         Accessory.SPARKLES -> {
             val star = Color(0xFFFFE27A)
             drawPath(starPath(c.x + r * 0.95f, c.y - r * 0.8f, r * 0.17f), star)

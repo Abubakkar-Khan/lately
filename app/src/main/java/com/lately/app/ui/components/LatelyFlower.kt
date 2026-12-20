@@ -543,6 +543,29 @@ private fun petalPath(shape: PetalShape, rIn: Float, len: Float, halfW: Float, t
             cubicTo(-hw * 1.1f + tipDx, tipY + len * 0.12f, -hw * 1.2f, -rIn - len * 0.2f, 0f, baseY)
         }
 
+        PetalShape.SPOON -> {
+            // Narrow at the base, wide and round at the tip.
+            moveTo(0f, baseY)
+            cubicTo(halfW * 0.45f, -rIn - len * 0.3f, halfW * 1.7f, tipY + len * 0.12f, tipDx, tipY)
+            cubicTo(-halfW * 1.7f, tipY + len * 0.12f, -halfW * 0.45f, -rIn - len * 0.3f, 0f, baseY)
+        }
+
+        PetalShape.BLADE -> {
+            moveTo(0f, baseY)
+            cubicTo(halfW * 0.95f, -rIn - len * 0.35f, halfW * 0.3f + tipDx, tipY + len * 0.12f, tipDx, tipY)
+            cubicTo(-halfW * 0.3f + tipDx, tipY + len * 0.12f, -halfW * 0.95f, -rIn - len * 0.35f, 0f, baseY)
+        }
+
+        PetalShape.CLOUD -> {
+            // Three soft bumps along the top, like a cloud or a scalloped edge.
+            moveTo(0f, baseY)
+            cubicTo(halfW * 1.3f, -rIn - len * 0.1f, halfW * 1.35f, tipY + len * 0.3f, halfW * 0.9f + tipDx, tipY + len * 0.18f)
+            quadraticBezierTo(halfW * 0.6f + tipDx, tipY - len * 0.04f, halfW * 0.25f + tipDx, tipY + len * 0.03f)
+            quadraticBezierTo(tipDx, tipY - len * 0.06f, -halfW * 0.25f + tipDx, tipY + len * 0.03f)
+            quadraticBezierTo(-halfW * 0.6f + tipDx, tipY - len * 0.04f, -halfW * 0.9f + tipDx, tipY + len * 0.18f)
+            cubicTo(-halfW * 1.35f, tipY + len * 0.3f, -halfW * 1.3f, -rIn - len * 0.1f, 0f, baseY)
+        }
+
         PetalShape.FLOWING -> {
             // A swept lock of mane: the tip curls to one side like flowing hair.
             val sweep = halfW * 1.1f
@@ -588,7 +611,7 @@ private fun DrawScope.drawPetal(
                     drawPath(soft, tone.fill)
                 }
 
-                FillStyle.LIQUID -> {
+                FillStyle.LIQUID, FillStyle.BUBBLES -> {
                     val amp = len * 0.035f
                     // A lighter wave rolls behind the main one, so the surface looks like moving liquid.
                     for (layer in 0..1) {
@@ -608,6 +631,48 @@ private fun DrawScope.drawPetal(
                             close()
                         }
                         drawPath(liquid, if (back) tone.fill.copy(alpha = 0.5f) else tone.fill)
+                    }
+                    if (fill == FillStyle.BUBBLES && level > 0.12f) {
+                        // Small bubbles rise through the liquid and fade near the surface.
+                        for (k in 0 until 5) {
+                            val f = ((wavePhase * 0.16f) + k * 0.21f) % 1f
+                            val by = baseY - (baseY - surface) * f
+                            val bx = sin(k * 2.3f + wavePhase * 0.4f) * halfW * 0.55f
+                            drawCircle(tone.light.copy(alpha = 0.75f * (1f - f)), len * (0.016f + 0.006f * (k % 3)), Offset(bx, by))
+                        }
+                    }
+                }
+
+                FillStyle.GRADIENT -> {
+                    val amp = len * 0.05f
+                    val soft = Path().apply {
+                        moveTo(-w, baseY + 2f)
+                        lineTo(-w, surface + amp * 0.5f)
+                        quadraticBezierTo(0f, surface - amp * 1.5f, w, surface + amp * 0.5f)
+                        lineTo(w, baseY + 2f)
+                        close()
+                    }
+                    drawPath(soft, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(tone.light, tone.fill), startY = surface, endY = baseY))
+                }
+
+                FillStyle.STRIPES -> {
+                    val amp = len * 0.05f
+                    val soft = Path().apply {
+                        moveTo(-w, baseY + 2f)
+                        lineTo(-w, surface + amp * 0.5f)
+                        quadraticBezierTo(0f, surface - amp * 1.5f, w, surface + amp * 0.5f)
+                        lineTo(w, baseY + 2f)
+                        close()
+                    }
+                    drawPath(soft, tone.fill)
+                    // Diagonal stripes in the lighter tone.
+                    clipPath(soft) {
+                        val step = len * 0.09f
+                        var y = surface - w
+                        while (y < baseY + w) {
+                            drawLine(tone.light.copy(alpha = 0.55f), Offset(-w, y + w), Offset(w, y - w), strokeWidth = len * 0.025f)
+                            y += step
+                        }
                     }
                 }
 

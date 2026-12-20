@@ -16,14 +16,20 @@ enum class PetalShape(val label: String) {
     POINTED("Leaf"),
     NOTCHED("Heart"),
     FLOWING("Mane"),
-    DAISY("Daisy")
+    DAISY("Daisy"),
+    SPOON("Spoon"),
+    BLADE("Blade"),
+    CLOUD("Cloud")
 }
 
 /** How a petal shows how full it is. All of them read well when half full. */
 enum class FillStyle(val label: String) {
     SOFT("Soft curve"),
     LIQUID("Liquid flow"),
-    BANDS("Bands")
+    BANDS("Bands"),
+    BUBBLES("Bubbles"),
+    GRADIENT("Gradient"),
+    STRIPES("Stripes")
 }
 
 enum class FaceStyle(val label: String) {
@@ -40,7 +46,11 @@ enum class Accessory(val label: String) {
     CROWN("Crown"),
     GLASSES("Glasses"),
     SHADES("Shades"),
-    SPARKLES("Sparkles")
+    SPARKLES("Sparkles"),
+    HALO("Halo"),
+    HEADPHONES("Headphones"),
+    WIZARD("Wizard hat"),
+    PARTY("Party hat")
 }
 
 enum class FaceColor(val label: String, val color: Color) {
