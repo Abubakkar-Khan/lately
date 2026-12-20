@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -57,7 +58,7 @@ fun SegmentedPills(
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .height(56.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f))
             .background(palette.surface, Pill)
             .padding(4.dp)
     ) {

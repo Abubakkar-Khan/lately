@@ -53,6 +53,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -239,7 +240,7 @@ private fun MoodStep(
                     val selected = state.mood == mood
                     Column(
                         Modifier
-                            .width(74.dp)
+                            .width(74.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.7f))
                             .semantics { this.selected = selected; contentDescription = mood.label }
                             .bouncy(role = Role.RadioButton, pressScale = 0.92f) { onMood(mood) },
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -345,7 +346,7 @@ private fun AreaStep(
             Text(
                 text = s?.let { ScoreLabels[it - 1] } ?: "Drag the petal to fill it",
                 style = if (s != null) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.bodyLarge,
-                color = if (s != null) tone.line else palette.inkSoft
+                color = if (s != null) palette.ink else palette.inkSoft
             )
         }
         Spacer(Modifier.height(12.dp))

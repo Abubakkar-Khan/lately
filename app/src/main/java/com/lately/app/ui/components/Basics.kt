@@ -2,6 +2,8 @@ package com.lately.app.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -239,9 +241,12 @@ fun MoodBadge(
     val palette = Lately.palette
     val tone = palette.tone(parseHexColor(mood.hex))
     val fill by animateColorAsState(if (selected) tone.fill else tone.empty, Motion.color(), label = "moodFill")
+    // Selection also changes size, so it never relies on color alone.
+    val scale by animateFloatAsState(if (selected) 1.08f else 1f, Motion.tactile(), label = "moodScale")
     Box(
         modifier
             .size(size)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .background(fill, BlobShape(seed = mood.ordinal + 3, wobble = 0.07f)),
         contentAlignment = Alignment.Center
     ) {

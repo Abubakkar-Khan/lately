@@ -23,6 +23,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +59,8 @@ fun LatelyBottomBar(
     // Five slots; the third belongs to "+".
     val slotOf = { tab: MainTab -> if (tab.ordinal < 2) tab.ordinal else tab.ordinal + 1 }
 
+    val base = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(base.density, base.fontScale.coerceAtMost(1.15f))) {
     Box(
         modifier = modifier
             .navigationBarsPadding()
@@ -99,6 +104,7 @@ fun LatelyBottomBar(
                 }
             }
         }
+    }
     }
 }
 

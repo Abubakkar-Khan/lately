@@ -1,39 +1,43 @@
 # Lately
 
-A small, private Android app for noticing where your time and energy go. You choose the parts of life that matter to you (work, health, faith, family, anything), score each one during a quick check-in, and watch your flower, Blossom, reflect it. Everything stays on the phone. No account, no network.
+A little space for your big feelings. Lately is a private Android app for noticing how you feel and where your time and energy go. Everything stays on the phone. No account, no network.
 
 Kotlin, Jetpack Compose, Room, WorkManager.
 
-## How it works
+## What's in it
 
-- **Your areas.** Start from suggestions (Work, Health, Spirituality, Relationships, Learning, Rest, Family, Fun) or add your own with a name and a drawn icon. Add or remove areas any time in You. Removing an area deletes its history.
-- **Check in.** One step per area: drag a big petal to fill it with how much time and energy it got (1 to 5), or tap a number. Then an optional note. Re-checking the same day replaces that day's scores.
-- **Blossom.** One petal per area, and petals never change size. Colored liquid fills each petal to show how much, with faint marks at each step. The face gets sleepier or happier with the overall level and never frowns. Tap the face to poke it; tap a petal to open its history.
-- **Today.** Blossom, the week as seven blobs, tap a petal for its last 7 days.
-- **Lately.** Week, Month (30 days), Year (12 months) or a Custom date range. Observations compare with the previous period of the same length. Per-area mini charts with up or down hints, and your notes from that range.
-- **You.** Name, theme (Black, Dusk, Light), daily reminder, areas, clear check-ins, start over.
+- **Today.** Blossom, your companion flower, wears your mood. One button to check in, and the week at a glance.
+- **Check in.** Pick a mood (10 words, a strength of Gentle, Medium or Strong, optional context). A mood alone is a complete check-in. Optionally drag a petal to fill it for each part of life, then add a note.
+- **Your areas.** One petal per area. Start from suggestions or add your own, with a name and a drawn icon. Petals never change size; color fills them to show how much time an area got.
+- **Journal.** Write with or without a prompt. Entries autosave as drafts while you type.
+- **Memories.** A photo and a few words. Photos are picked with the Android photo picker and copied into private app storage.
+- **Lately.** Week, month, year or a custom range, with moods, per-area charts, notes, and gentle comparisons with the previous period. Opens from Today or You.
+- **You.** Look and Blossom (themes Black, Dusk and Light; petal shape, face, color and extras), reminders (presets or an exact time, optional private notifications), areas, privacy and data (export as JSON, clear any part, start over), accessibility (text size, reduce motion, haptics) and about.
 
 ## Design notes
 
-- No emoji. Every icon is a path drawn in `ui/components/Glyphs.kt`.
-- Area colors are re-toned per theme (`AreaTone` in `ui/theme/Color.kt`): softer and more muted on Dusk, brighter on Black, deeper on Light.
-- Chunky, poppy surfaces: buttons, chips and badges sit on a darker lip and sink onto it when pressed.
-- All motion values live in `ui/theme/Motion.kt`: slow-out entrances, quicker slow-in exits, soft springs for size and position, jelly springs for liquid and presses. Animations are skipped when the system animation scale is 0.
-- The flower uses the classic animation principles: squash and stretch (poke, hop), anticipation (dip before the save hop), follow-through (liquid sloshes before settling), overlapping action (petals sway out of phase), arcs (petals unfurl on a rotation), slow in and out, and secondary action (blinks, drifting eyes).
+- Flat: solid colors, no shadows, no outlines, no gloss. Depth comes from color blocks and spacing. Pressing a control shrinks it a touch.
+- No emoji. Every icon and face is drawn in code (`ui/components/Glyphs.kt`, `FaceDrawing.kt`).
+- Area colors are re-toned per theme (`AreaTone` in `ui/theme/Color.kt`).
+- All motion values live in `ui/theme/Motion.kt`: slow-out entrances, quicker exits, soft springs. Animations are skipped when the system animation scale is 0 or Reduce motion is on.
+- Tabs stay composed after first use, so switching is a fade, scroll positions are kept, and Blossom blooms once per launch.
+- Blossom's shapes are built once per size and animated only through draw-time values, so ten petals stay smooth.
 - Font: Nunito, bundled in `res/font`.
+- Haptics and sound are off by default.
 
 ## Layout
 
 ```
 app/src/main/java/com/lately/app
-  data/       Room entities, DAOs, repository
-  domain/     Insights (ranges, buckets, comparisons), name validation, area presets, models
+  data/       Room entities, DAOs, repository, photo store
+  domain/     Insights (ranges, buckets, comparisons), moods, prompts, validation, models
   reminder/   WorkManager daily reminder
   ui/
-    theme/        palettes, area tones, type, motion tokens, shapes
-    components/   flower, glyphs, chunky buttons, fields, range chart, segmented pills, area sheet
-    onboarding/   welcome, name, choose areas
-    today/ lately/ checkin/ profile/ navigation/
+    theme/        palettes, area tones, type, motion, shapes, flower look
+    components/   flower, faces, glyphs, buttons, fields, chart, sheets
+    onboarding/   welcome, name, areas, look, reminder, privacy
+    today/ checkin/ journal/ memories/ lately/ profile/ navigation/
+app/schemas/  exported Room schemas (the database is version 3, with a real 2 to 3 migration)
 ```
 
 ## Build
@@ -43,7 +47,7 @@ app/src/main/java/com/lately/app
 ./gradlew testDebugUnitTest
 ```
 
-JDK 17, Android SDK 35. The database is version 2. Upgrading from version 1 wipes local data on purpose.
+JDK 17, Android SDK 35.
 
 ## Credits
 

@@ -159,7 +159,7 @@ fun LatelyInsightsScreen(viewModel: LatelyViewModel, onBack: () -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             GlyphBlob(area.iconKey, tone.fill, 52.dp, seed = index + 5)
                             Column(Modifier.weight(1f)) {
-                                Text(insight.title, style = MaterialTheme.typography.titleMedium, color = tone.line)
+                                Text(insight.title, style = MaterialTheme.typography.titleMedium, color = palette.inkSoft)
                                 Spacer(Modifier.height(2.dp))
                                 Text(insight.body, style = MaterialTheme.typography.bodyLarge)
                             }
@@ -335,7 +335,7 @@ private fun AreaRowItem(row: AreaRow, index: Int, onClick: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(summary, style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft)
                 if (delta != null && kotlin.math.abs(delta) >= 0.3f) {
-                    GlyphIcon(if (delta > 0) "up" else "down", tone.line, size = 14.dp, strokeWidth = 2.6f)
+                    GlyphIcon(if (delta > 0) "up" else "down", palette.inkSoft, size = 14.dp, strokeWidth = 2.6f)
                 }
             }
         }
