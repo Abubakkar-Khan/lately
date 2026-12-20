@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -237,12 +239,32 @@ private fun IntroStep(onStart: () -> Unit) {
     }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.weight(1f))
-        LatelyFlower(
-            petals = demo,
-            expression = Mood.HAPPY.expression,
-            bloomKey = "intro",
-            modifier = Modifier.fillMaxWidth(0.8f)
-        )
+        // A seed drops, bounces once, then Blossom blooms from it.
+        val drop = remember { androidx.compose.animation.core.Animatable(0f) }
+        var planted by remember { androidx.compose.runtime.mutableStateOf(false) }
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            drop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 220f))
+            planted = true
+        }
+        Box(Modifier.fillMaxWidth(0.8f).aspectRatio(1f), contentAlignment = Alignment.Center) {
+            if (!planted) {
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    val y = size.height * (0.08f + 0.42f * drop.value)
+                    drawOval(
+                        palette.accent,
+                        androidx.compose.ui.geometry.Offset(size.width / 2f - 14.dp.toPx(), y - 20.dp.toPx()),
+                        androidx.compose.ui.geometry.Size(28.dp.toPx(), 40.dp.toPx())
+                    )
+                }
+            } else {
+                LatelyFlower(
+                    petals = demo,
+                    expression = Mood.HAPPY.expression,
+                    bloomKey = "intro",
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
         Spacer(Modifier.height(24.dp))
         Text("Lately", style = MaterialTheme.typography.displayLarge, modifier = Modifier.reveal(1))
         Spacer(Modifier.height(8.dp))

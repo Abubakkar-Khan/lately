@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -150,10 +151,13 @@ fun ChoicePill(
     val palette = Lately.palette
     val fill by animateColorAsState(if (selected) color else palette.surface, Motion.color(), label = "pillFill")
     val content by animateColorAsState(if (selected) onColor else palette.ink, Motion.color(), label = "pillContent")
+    // A chosen pill pops a little, then settles.
+    val pop by androidx.compose.animation.core.animateFloatAsState(if (selected) 1.06f else 1f, Motion.jelly(), label = "pillPop")
     Box(
         modifier = modifier
             .semantics { this.selected = selected; contentDescription = label }
             .bouncy(role = Role.RadioButton, onClick = onClick)
+            .graphicsLayer { scaleX = pop; scaleY = pop }
             .background(fill, RoundedCornerShape(50))
             .defaultMinSize(minHeight = 48.dp)
             .padding(horizontal = 18.dp, vertical = 10.dp),

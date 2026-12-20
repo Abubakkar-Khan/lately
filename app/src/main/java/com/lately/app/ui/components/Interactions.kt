@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.lately.app.ui.theme.Motion
+import com.lately.app.ui.theme.overshoot
 import com.lately.app.ui.theme.rememberMotionEnabled
 import com.lately.app.ui.theme.rememberTick
 import kotlinx.coroutines.delay
@@ -55,9 +56,9 @@ fun Modifier.bouncy(
     val depth = 1f - pressScale
     this
         .graphicsLayer {
-            val s = 1f - depth * squash.value
-            scaleX = s
-            scaleY = s
+            // Squash and stretch: pressing flattens a touch more than it narrows.
+            scaleX = 1f - depth * 0.8f * squash.value
+            scaleY = 1f - depth * 1.3f * squash.value
         }
         .then(
             if (onLongClick != null) {
@@ -84,8 +85,10 @@ fun Modifier.reveal(index: Int = 0): Modifier = composed {
         val v = progress.value
         alpha = v
         translationY = (1f - v) * 28.dp.toPx()
-        scaleX = 0.97f + 0.03f * v
-        scaleY = 0.97f + 0.03f * v
+        // Slight overshoot on arrival so things land with a little pop.
+        val pop = overshoot(v, 1.1f)
+        scaleX = 0.94f + 0.06f * pop
+        scaleY = 0.94f + 0.06f * pop
     }
 }
 
