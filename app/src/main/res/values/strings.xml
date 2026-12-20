@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">Lately</string>
     <string name="tagline">Your life, lately.</string>
+    <string name="widget_description">Tap a mood to check in from your home screen.</string>
 </resources>
