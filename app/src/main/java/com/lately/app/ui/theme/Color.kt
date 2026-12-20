@@ -111,11 +111,78 @@ val MintPalette = LightPalette.copy(
     accent = Color(0xFF197A49), onAccent = Color(0xFFFFFFFF)
 )
 
+val AmoledPalette = BlackPalette.copy(
+    bg = Color(0xFF000000), surface = Color(0xFF080808), surfaceHigh = Color(0xFF151515),
+    ink = Color(0xFFFFFFFF), inkSoft = Color(0xFFA8A8A8), line = Color(0xFF262626),
+    accent = Color(0xFFB6FF3B), onAccent = Color(0xFF0C1400)
+)
+
+val NeonPalette = BlackPalette.copy(
+    bg = Color(0xFF07040F), surface = Color(0xFF12091F), surfaceHigh = Color(0xFF211036),
+    ink = Color(0xFFF4EEFF), inkSoft = Color(0xFFA99BC9), line = Color(0xFF3A1F66),
+    accent = Color(0xFF00F5D4), onAccent = Color(0xFF06231F), petalSat = 1f, petalLight = 0.62f
+)
+
+val CoffeePalette = BlackPalette.copy(
+    bg = Color(0xFF1C1410), surface = Color(0xFF271C16), surfaceHigh = Color(0xFF35271E),
+    ink = Color(0xFFF3E6D6), inkSoft = Color(0xFFB79F88), line = Color(0xFF4A372A),
+    accent = Color(0xFFD9A066), onAccent = Color(0xFF2B1A0B), petalSat = 0.7f, petalLight = 0.68f
+)
+
+val PopPalette = LightPalette.copy(
+    bg = Color(0xFFFFF3C4), surface = Color(0xFFFFFFFF), surfaceHigh = Color(0xFFFFDD66),
+    ink = Color(0xFF111111), inkSoft = Color(0xFF4B4B4B), line = Color(0xFF111111),
+    accent = Color(0xFFE5202A), onAccent = Color(0xFFFFFFFF), petalSat = 1f, petalLight = 0.58f
+)
+
+val NoirPalette = BlackPalette.copy(
+    bg = Color(0xFF0E0E0E), surface = Color(0xFF1A1A1A), surfaceHigh = Color(0xFF262626),
+    ink = Color(0xFFEDEDED), inkSoft = Color(0xFF9A9A9A), line = Color(0xFF3A3A3A),
+    accent = Color(0xFFE34234), onAccent = Color(0xFFFFFFFF), petalSat = 0.4f, petalLight = 0.72f
+)
+
+val SpiderPalette = BlackPalette.copy(
+    bg = Color(0xFF12082B), surface = Color(0xFF1D0F42), surfaceHigh = Color(0xFF2D1766),
+    ink = Color(0xFFFFFFFF), inkSoft = Color(0xFFB7A6E8), line = Color(0xFF4B2AA8),
+    accent = Color(0xFFFF1F4B), onAccent = Color(0xFFFFFFFF), petalSat = 1f, petalLight = 0.6f
+)
+
+val PaperPalette = LightPalette.copy(
+    bg = Color(0xFFF4EFE6), surface = Color(0xFFFBF8F2), surfaceHigh = Color(0xFFE8E0D0),
+    ink = Color(0xFF2B2620), inkSoft = Color(0xFF6E6559), line = Color(0xFFD8CEBB),
+    accent = Color(0xFF3C5A8A), onAccent = Color(0xFFFFFFFF), petalSat = 0.7f, petalLight = 0.6f
+)
+
+val PastelPalette = LightPalette.copy(
+    bg = Color(0xFFFFF1F6), surface = Color(0xFFFFFFFF), surfaceHigh = Color(0xFFFBDCE8),
+    ink = Color(0xFF3D2B3A), inkSoft = Color(0xFF85708A), line = Color(0xFFF3C6D8),
+    accent = Color(0xFF9A5BD0), onAccent = Color(0xFFFFFFFF), petalSat = 0.6f, petalLight = 0.7f
+)
+
+val GlassPalette = BlackPalette.copy(
+    bg = Color(0xFF0F1B2D), surface = Color(0xFF1B2C45), surfaceHigh = Color(0xFF2A4166),
+    ink = Color(0xFFF0F6FF), inkSoft = Color(0xFF9FB6D6), line = Color(0xFF4A6C9E),
+    accent = Color(0xFF7FD6FF), onAccent = Color(0xFF062033), petalSat = 0.8f, petalLight = 0.72f
+)
+
+val SunsetPalette = BlackPalette.copy(
+    bg = Color(0xFF2A1020), surface = Color(0xFF3A1830), surfaceHigh = Color(0xFF502342),
+    ink = Color(0xFFFFEDE3), inkSoft = Color(0xFFD6A9A4), line = Color(0xFF6B2E55),
+    accent = Color(0xFFFF9A5B), onAccent = Color(0xFF3A1305)
+)
+
+val ContrastPalette = BlackPalette.copy(
+    bg = Color(0xFF000000), surface = Color(0xFF000000), surfaceHigh = Color(0xFF1F1F1F),
+    ink = Color(0xFFFFFFFF), inkSoft = Color(0xFFE0E0E0), line = Color(0xFFFFFFFF),
+    accent = Color(0xFFFFEB3B), onAccent = Color(0xFF000000), petalSat = 1f, petalLight = 0.7f
+)
 /** Every theme, in the order the picker shows them. */
 val ThemeOptions: List<Pair<String, String>> = listOf(
-    "DARK" to "Black", "DUSK" to "Dusk", "OCEAN" to "Ocean",
-    "FOREST" to "Forest", "BERRY" to "Berry", "LIGHT" to "Light",
-    "SAND" to "Sand", "SKY" to "Sky", "MINT" to "Mint"
+    "AUTO" to "Auto", "DARK" to "Black", "AMOLED" to "AMOLED", "DUSK" to "Dusk", "OCEAN" to "Ocean",
+    "FOREST" to "Forest", "BERRY" to "Berry", "COFFEE" to "Coffee", "SUNSET" to "Sunset", "GLASS" to "Glass",
+    "NEON" to "Neon", "SPIDER" to "Spider", "NOIR" to "Noir", "CONTRAST" to "High contrast",
+    "LIGHT" to "Light", "SAND" to "Sand", "SKY" to "Sky", "MINT" to "Mint",
+    "PAPER" to "Paper", "PASTEL" to "Pastel", "POP" to "Pop art"
 )
 
 fun paletteFor(mode: String): LatelyPalette = when (mode) {
@@ -127,9 +194,19 @@ fun paletteFor(mode: String): LatelyPalette = when (mode) {
     "SAND" -> SandPalette
     "SKY" -> SkyPalette
     "MINT" -> MintPalette
+    "AMOLED" -> AmoledPalette
+    "NEON" -> NeonPalette
+    "COFFEE" -> CoffeePalette
+    "POP" -> PopPalette
+    "NOIR" -> NoirPalette
+    "SPIDER" -> SpiderPalette
+    "PAPER" -> PaperPalette
+    "PASTEL" -> PastelPalette
+    "GLASS" -> GlassPalette
+    "SUNSET" -> SunsetPalette
+    "CONTRAST" -> ContrastPalette
     else -> BlackPalette
 }
-
 /** A custom accent: a light version for dark themes and a deeper one for light themes. */
 enum class AccentChoice(val label: String, val onDark: Color, val onLight: Color) {
     AUTO("Theme", Color.Unspecified, Color.Unspecified),
@@ -160,6 +237,13 @@ data class AreaTone(
     val line: Color    // outlines that must read on the background
 )
 
+/** WCAG contrast ratio between two colors, 1 to 21. */
+fun contrastRatio(a: Color, b: Color): Float {
+    val la = a.luminance() + 0.05f
+    val lb = b.luminance() + 0.05f
+    return maxOf(la, lb) / minOf(la, lb)
+}
+
 private fun hsl(h: Float, s: Float, l: Float): Color =
     Color(ColorUtils.HSLToColor(floatArrayOf(h, s.coerceIn(0f, 1f), l.coerceIn(0f, 1f))))
 
@@ -168,7 +252,15 @@ fun LatelyPalette.tone(base: Color): AreaTone {
     ColorUtils.colorToHSL(base.toArgb(), out)
     val h = out[0]
     val s = out[1] * petalSat
-    val fill = hsl(h, s, petalLight)
+    // Petals must stand out from the page: nudge the lightness away from the background until they do.
+    var lightness = petalLight
+    var fill = hsl(h, s, lightness)
+    var tries = 0
+    while (contrastRatio(fill, bg) < 2.2f && tries++ < 10) {
+        lightness += if (bg.luminance() < 0.5f) 0.04f else -0.04f
+        fill = hsl(h, s, lightness)
+    }
+    val petalLight = lightness
     val light = hsl(h, s * 0.85f, minOf(petalLight + 0.15f, 0.93f))
     val empty = lerp(surfaceHigh, fill, if (isDark) 0.2f else 0.28f)
     return AreaTone(fill, light, empty, if (isDark) light else hsl(h, s * 1.05f, petalLight - 0.2f))

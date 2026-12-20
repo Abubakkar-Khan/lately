@@ -1,6 +1,7 @@
 package com.lately.app.ui.theme
 
 import android.app.Activity
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
@@ -36,7 +37,8 @@ fun LatelyTheme(
     look: FlowerLook = FlowerLook.Default,
     content: @Composable () -> Unit
 ) {
-    val palette = paletteFor(themeMode).withAccent(accentFor(accent))
+    val resolved = if (themeMode == "AUTO") (if (isSystemInDarkTheme()) "DARK" else "LIGHT") else themeMode
+    val palette = paletteFor(resolved).withAccent(accentFor(accent))
 
     val colorScheme = if (palette.isDark) {
         darkColorScheme(
