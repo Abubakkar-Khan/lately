@@ -50,7 +50,6 @@ import com.lately.app.ui.theme.FaceInk
 import com.lately.app.ui.theme.Lately
 import com.lately.app.ui.theme.Motion
 import com.lately.app.ui.theme.blobPath
-import com.lately.app.ui.theme.primaryTextOnOutline
 import com.lately.app.ui.theme.rememberMotionEnabled
 import com.lately.app.ui.theme.surfaceStyle
 import com.lately.app.ui.theme.tone
@@ -79,7 +78,7 @@ fun LatelyButton(
     val content by animateColorAsState(
         when {
             !enabled -> palette.inkSoft
-            style == ButtonStyle.Primary -> if (primaryTextOnOutline()) palette.accent else palette.onAccent
+            style == ButtonStyle.Primary -> palette.onAccent
             else -> palette.ink
         }, Motion.color(), label = "buttonContent"
     )

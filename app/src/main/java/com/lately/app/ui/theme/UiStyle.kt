@@ -26,7 +26,8 @@ enum class UiStyle(val label: String) {
     FLAT("Flat"),
     CHUNKY("Chunky"),
     OUTLINE("Outline"),
-    SOFT("Soft depth");
+    SOFT("Soft depth"),
+    GLASS("Liquid glass");
 
     companion object {
         const val KEY = "uiStyle"
@@ -66,9 +67,29 @@ fun Modifier.surfaceStyle(color: Color, shape: Shape, raised: Boolean = false, o
                 .border(2.dp, if (raised) darken(color, 0.28f) else outlineColor, shape)
         }
 
+        // Outline keeps every fill as it is (so a chosen option never changes color) and adds a clear border.
         UiStyle.OUTLINE -> this
-            .background(if (raised) Color.Transparent else palette.bg, shape)
-            .border(2.dp, if (raised) color else outlineColor, shape)
+            .background(brush, shape)
+            .border(2.dp, if (raised) darken(color, 0.3f) else palette.ink.copy(alpha = 0.55f), shape)
+
+        // Frosted glass: see-through fill, a bright edge at the top-left fading to nothing, and a soft shadow.
+        UiStyle.GLASS -> {
+            val a = if (raised) 0.92f else if (palette.isDark) 0.34f else 0.52f
+            this
+                .shadow(
+                    if (raised) 10.dp else 6.dp, shape,
+                    ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.2f)
+                )
+                .background(
+                    Brush.verticalGradient(listOf(lighten(color, 0.22f).copy(alpha = a), color.copy(alpha = a * 0.78f))),
+                    shape
+                )
+                .border(
+                    1.dp,
+                    Brush.linearGradient(listOf(Color.White.copy(alpha = 0.7f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.3f))),
+                    shape
+                )
+        }
 
         UiStyle.SOFT -> this
             .shadow(
@@ -79,9 +100,6 @@ fun Modifier.surfaceStyle(color: Color, shape: Shape, raised: Boolean = false, o
     }
 }
 
-/** Whether text on a primary button must switch to the accent color (outline style has no fill). */
-@Composable
-fun primaryTextOnOutline(): Boolean = LocalUiStyle.current == UiStyle.OUTLINE
 
 // ---- Fonts ---------------------------------------------------------------------------
 

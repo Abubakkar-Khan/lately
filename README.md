@@ -260,11 +260,11 @@ They use PlantUML's built-in layout, so Graphviz is not needed.
 * Not built: breathing exercise, app lock, photos, cloud sync.
 * The shake detector uses the accelerometer only while Today is visible.
 
-## What's new in this version
+## What's new in 2.0
 
 * **Smoother motion.** One continuous clock drives the liquid, sway, sky and XP bar, so nothing jumps or restarts. Hidden tabs stop animating. Release builds use R8.
 * **Mood blobs.** Moods are liquid vessels that fill, wobble and squash. A redone Excited has star-glint eyes, a bounce and sparks.
-* **Look.** 21 themes (plus Auto and your own), a color wheel, custom themes with contrast checks, petal color schemes (one color, Neon, Coffee, Pop art, Noir, Spider-verse and more), more petal shapes, fills and hats, button styles (flat, chunky, outline, soft), gradients, fonts and a sky on/off switch. Colors must be distinct: areas and custom themes block colors that are too close.
+* **Look.** 21 themes (plus Auto and your own), a color wheel, custom themes with contrast checks, petal color schemes (one color, Neon, Coffee, Pop art, Noir, Spider-verse and more), more petal shapes, fills and hats, button styles (flat, chunky, outline, soft depth, liquid glass), gradients, fonts and a sky on/off switch. Colors must be distinct: areas and custom themes block colors that are too close.
 * **Reminders.** Many reminders, daily or every N hours, per weekday, with voices, sounds, snooze, quiet hours, skip-if-done, exact alarms and boot rescheduling.
 * **Game layer.** Levels, forgiving streaks (one missed day a week is forgiven), three daily quests, Dew and the Blossom shop. Everything can be switched off or unlocked in one tap.
 * **Check-in questions.** Mood-aware defaults plus your own.

@@ -506,6 +506,12 @@ private fun FlowRow2(content: @Composable () -> Unit) {
 
 // ---- About --------------------------------------------------------------
 
+private val Makers = listOf(
+    "Abubakkar Khan" to "#7DB4F5",
+    "Areeb Khan" to "#F28BA8",
+    "Abdul Wasay" to "#8FDCBF"
+)
+
 @Composable
 private fun AboutPage() {
     val palette = Lately.palette
@@ -513,17 +519,43 @@ private fun AboutPage() {
     val version = remember(context) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
     }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LatelyCard {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Lately $version", style = MaterialTheme.typography.headlineSmall)
+    val demo = remember {
+        listOf("#7DB4F5" to 4, "#A8D672" to 5, "#FFD166" to 3, "#F28BA8" to 5, "#B79CF2" to 4, "#6FD6C0" to 3).mapIndexed { i, (hex, score) ->
+            com.lately.app.domain.model.PetalData(com.lately.app.data.model.LifeAreaEntity("about$i", "", "leaf", hex, i), score)
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        LatelyCard(Modifier.reveal(0)) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                com.lately.app.ui.components.LatelyFlower(
+                    petals = demo,
+                    expression = com.lately.app.domain.Mood.HAPPY.expression,
+                    modifier = Modifier.size(150.dp)
+                )
+                Text("Lately $version", style = MaterialTheme.typography.displayMedium)
                 Text(
-                    "A little space for your big feelings. Lately is a private place to notice how you feel and where your time goes.",
-                    style = MaterialTheme.typography.bodyLarge
+                    "A little space for your big feelings.",
+                    style = MaterialTheme.typography.bodyLarge, color = palette.inkSoft, textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
             }
         }
-        LatelyCard {
+        LatelyCard(Modifier.reveal(1)) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("Made with care by", style = MaterialTheme.typography.titleMedium)
+                Makers.forEachIndexed { i, (name, hex) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Box(
+                            Modifier.size(44.dp).background(areaTone(hex).fill, BlobShape(seed = i + 5, wobble = 0.1f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(name.take(1), style = MaterialTheme.typography.titleMedium, color = com.lately.app.ui.theme.FaceInk)
+                        }
+                        Text(name, style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
+        }
+        LatelyCard(Modifier.reveal(2)) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Good to know", style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -532,26 +564,8 @@ private fun AboutPage() {
                 )
             }
         }
-        LatelyCard {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Made by", style = MaterialTheme.typography.titleMedium)
-                Text("Abubakkar Khan", style = MaterialTheme.typography.bodyLarge)
-                Text("Areeb Khan", style = MaterialTheme.typography.bodyLarge)
-                Text("Abdul Wasay", style = MaterialTheme.typography.bodyLarge)
-            }
-        }
-        LatelyCard {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Credits", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "Nunito by Vernon Adams, Cyreal and Jacques Le Bailly, SIL Open Font License 1.1.",
-                    style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft
-                )
-            }
-        }
     }
 }
-
 @Composable
 private fun ConfirmDialog(
     title: String,

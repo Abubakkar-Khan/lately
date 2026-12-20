@@ -129,7 +129,7 @@ object Shop {
             .forEach { (k, v) -> put("scheme:$k", v) }
         mapOf("PAPER" to 60, "PASTEL" to 60, "COFFEE" to 80, "SUNSET" to 80, "NOIR" to 90, "GLASS" to 90, "NEON" to 100, "POP" to 100, "SPIDER" to 140)
             .forEach { (k, v) -> put("theme:$k", v) }
-        mapOf("CHUNKY" to 80, "OUTLINE" to 80, "SOFT" to 80).forEach { (k, v) -> put("style:$k", v) }
+        mapOf("CHUNKY" to 80, "OUTLINE" to 80, "SOFT" to 80, "GLASS" to 100).forEach { (k, v) -> put("style:$k", v) }
         mapOf("CLEAN" to 40, "SERIF" to 40, "TYPEWRITER" to 60, "HANDWRITTEN" to 60).forEach { (k, v) -> put("font:$k", v) }
     }
 

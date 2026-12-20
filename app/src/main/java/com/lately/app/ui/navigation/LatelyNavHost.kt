@@ -143,6 +143,9 @@ private fun MainApp(
     val journalVm = repoViewModel { JournalViewModel(repository) }
 
     Box(Modifier.fillMaxSize().background(palette.bg)) {
+        if (com.lately.app.ui.theme.LocalUiStyle.current == com.lately.app.ui.theme.UiStyle.GLASS) {
+            com.lately.app.ui.components.GlassBackdrop()
+        }
         // All four pages stay composed, so swiping is smooth and each keeps its place.
         HorizontalPager(
             state = pagerState,
