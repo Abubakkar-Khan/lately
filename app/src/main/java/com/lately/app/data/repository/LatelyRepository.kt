@@ -188,6 +188,94 @@ class LatelyRepository(private val database: LatelyDatabase) {
         return root.toString(2)
     }
 
+
+    // ---- Backup and restore ---------------------------------------------
+
+    /** A complete copy of the profile, settings, areas, check-ins and journal that [restoreBackup] can read. */
+    suspend fun backupJson(prefs: com.lately.app.data.AppPrefs): String {
+        val u = userDao.getUser()
+        val scores = checkInDao.getAllAreaCheckIns().groupBy { it.checkInId }
+        val root = JSONObject().put("app", "Lately").put("backupVersion", 2).put("madeOn", LocalDate.now().format(iso))
+        if (u != null) {
+            root.put("user", JSONObject()
+                .put("name", u.name).put("reminderPeriod", u.reminderPeriod).put("themeMode", u.themeMode)
+                .put("reminderTime", u.reminderTime).put("textScale", u.textScale.toDouble())
+                .put("reduceMotion", u.reduceMotion).put("haptics", u.haptics)
+                .put("privateNotifications", u.privateNotifications).put("petalShape", u.petalShape)
+                .put("faceStyle", u.faceStyle).put("accessory", u.accessory).put("faceColor", u.faceColor)
+                .put("fillStyle", u.fillStyle).put("faceKind", u.faceKind).put("accent", u.accent))
+        }
+        root.put("areas", JSONArray(areaDao.getAll().map {
+            JSONObject().put("id", it.id).put("name", it.name).put("iconKey", it.iconKey)
+                .put("hexColor", it.hexColor).put("displayOrder", it.displayOrder).put("goal", it.goal)
+        }))
+        root.put("checkIns", JSONArray(checkInDao.getAll().map { c ->
+            JSONObject().put("date", c.dateString).put("timestamp", c.timestamp).put("note", c.note)
+                .put("mood", c.mood ?: JSONObject.NULL).put("strength", c.moodStrength).put("contexts", c.contexts)
+                .put("scores", JSONObject().also { o -> scores[c.id].orEmpty().forEach { o.put(it.areaId, it.score) } })
+        }))
+        root.put("journal", JSONArray(journalDao.getAll().map { e ->
+            JSONObject().put("date", e.dateString).put("createdAt", e.createdAt).put("updatedAt", e.updatedAt)
+                .put("body", e.body).put("prompt", e.prompt ?: JSONObject.NULL)
+                .put("mood", e.mood ?: JSONObject.NULL).put("draft", e.isDraft)
+        }))
+        root.put("prefs", JSONObject(prefs.snapshot()))
+        return root.toString(2)
+    }
+
+    /** Replaces everything with the contents of a backup. Returns false if the file is not a Lately backup. */
+    suspend fun restoreBackup(json: String, prefs: com.lately.app.data.AppPrefs): Boolean {
+        val root = runCatching { JSONObject(json) }.getOrNull() ?: return false
+        if (root.optString("app") != "Lately" || root.optInt("backupVersion", 0) < 2) return false
+        val u = root.optJSONObject("user") ?: return false
+        database.withTransaction {
+            checkInDao.deleteAll()
+            journalDao.deleteAll()
+            areaDao.deleteAll()
+            val areas = root.optJSONArray("areas") ?: JSONArray()
+            areaDao.insertAll((0 until areas.length()).map { i ->
+                val a = areas.getJSONObject(i)
+                LifeAreaEntity(a.getString("id"), a.getString("name"), a.getString("iconKey"), a.getString("hexColor"), a.optInt("displayOrder", i), a.optInt("goal", 0))
+            })
+            val checkIns = root.optJSONArray("checkIns") ?: JSONArray()
+            for (i in 0 until checkIns.length()) {
+                val c = checkIns.getJSONObject(i)
+                val sc = c.optJSONObject("scores")
+                val map = buildMap { sc?.keys()?.forEach { k -> put(k, sc.getInt(k)) } }
+                checkInDao.replaceCheckIn(
+                    c.getString("date"), c.optString("note"), if (c.isNull("mood")) null else c.getString("mood"),
+                    c.optInt("strength", 2), c.optString("contexts"), map
+                )
+            }
+            val journal = root.optJSONArray("journal") ?: JSONArray()
+            for (i in 0 until journal.length()) {
+                val e = journal.getJSONObject(i)
+                journalDao.upsert(
+                    JournalEntryEntity(
+                        dateString = e.getString("date"), createdAt = e.getLong("createdAt"), updatedAt = e.getLong("updatedAt"),
+                        body = e.getString("body"), prompt = if (e.isNull("prompt")) null else e.getString("prompt"),
+                        mood = if (e.isNull("mood")) null else e.getString("mood"), isDraft = e.optBoolean("draft")
+                    )
+                )
+            }
+            userDao.insertOrUpdate(
+                UserEntity(
+                    name = u.getString("name"), isOnboarded = true, reminderPeriod = u.optString("reminderPeriod", "NONE"),
+                    themeMode = u.optString("themeMode", "DARK"), reminderTime = u.optString("reminderTime"),
+                    textScale = u.optDouble("textScale", 1.0).toFloat(), reduceMotion = u.optBoolean("reduceMotion"),
+                    haptics = u.optBoolean("haptics"), privateNotifications = u.optBoolean("privateNotifications"),
+                    petalShape = u.optString("petalShape", "ROUND"), faceStyle = u.optString("faceStyle", "CLASSIC"),
+                    accessory = u.optString("accessory", "NONE"), faceColor = u.optString("faceColor", "BUTTER"),
+                    fillStyle = u.optString("fillStyle", "SOFT"), faceKind = u.optString("faceKind", "CAT"),
+                    accent = u.optString("accent", "AUTO")
+                )
+            )
+        }
+        root.optJSONObject("prefs")?.let { p ->
+            prefs.restore(buildMap { p.keys().forEach { k -> put(k, p.getString(k)) } })
+        }
+        return true
+    }
     private fun AreaDraft.toEntity(order: Int) = LifeAreaEntity(
         id = id,
         name = name,

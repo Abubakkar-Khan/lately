@@ -363,7 +363,15 @@ private fun PrivacyPage(viewModel: ProfileViewModel) {
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) viewModel.export(context.contentResolver, uri)
     }
-    LaunchedEffect(Unit) { viewModel.clearExportResult() }
+    LaunchedEffect(Unit) { viewModel.clearExportResult(); viewModel.clearBackupMessage() }
+    val appPrefs = com.lately.app.data.LocalAppPrefs.current
+    val backupMessage by viewModel.backupMessage.collectAsState()
+    val backupMaker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null && appPrefs != null) viewModel.backup(context.contentResolver, uri, appPrefs)
+    }
+    val restorer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && appPrefs != null) viewModel.restore(context, uri, appPrefs)
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LatelyCard {
@@ -381,6 +389,18 @@ private fun PrivacyPage(viewModel: ProfileViewModel) {
             },
             glyph = "download",
             onClick = { exporter.launch("lately-export-${LocalDate.now()}.json") }
+        )
+        SettingRow(
+            "Back up everything",
+            subtitle = backupMessage ?: "One file with your data, settings, reminders and unlocks",
+            glyph = "download",
+            onClick = { backupMaker.launch("lately-backup-${LocalDate.now()}.json") }
+        )
+        SettingRow(
+            "Restore from a backup",
+            subtitle = "Replaces what is on this phone with a backup file",
+            glyph = "today",
+            onClick = { restorer.launch(arrayOf("application/json", "text/plain", "*/*")) }
         )
         SettingRow("Clear check-ins", subtitle = "Moods, scores and check-in notes", glyph = "today", onClick = { confirm = Confirm.ClearCheckIns })
         SettingRow("Clear journal", subtitle = "Every entry and draft", glyph = "journal", onClick = { confirm = Confirm.ClearJournal })

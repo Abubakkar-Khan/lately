@@ -84,7 +84,9 @@ class ProfileViewModel(private val repository: LatelyRepository) : ViewModel() {
     fun startOver(context: Context) {
         val appContext = context.applicationContext
         viewModelScope.launch {
-            ReminderScheduler.schedule(appContext, "NONE", "", false)
+            val app = appContext as com.lately.app.LatelyApplication
+            com.lately.app.reminder.ReminderStore(app.prefs).all().forEach { com.lately.app.reminder.ReminderAlarms.cancel(appContext, it.id) }
+            app.prefs.clear()
             repository.resetEverything()
         }
     }
@@ -99,6 +101,38 @@ class ProfileViewModel(private val repository: LatelyRepository) : ViewModel() {
                 }.getOrDefault(false)
             }
             _exportResult.value = ok
+        }
+    }
+
+    private val _backupMessage = MutableStateFlow<String?>(null)
+    val backupMessage: StateFlow<String?> = _backupMessage.asStateFlow()
+    fun clearBackupMessage() { _backupMessage.value = null }
+
+    /** Writes a full backup (settings, reminders, unlocks, everything) to a file the person chose. */
+    fun backup(resolver: ContentResolver, uri: Uri, prefs: com.lately.app.data.AppPrefs) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = repository.backupJson(prefs)
+                    resolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) } != null
+                }.getOrDefault(false)
+            }
+            _backupMessage.value = if (ok) "Backup saved." else "That did not work. Try again."
+        }
+    }
+
+    /** Replaces everything on this phone with a backup file, then sets the reminders up again. */
+    fun restore(context: Context, uri: Uri, prefs: com.lately.app.data.AppPrefs) {
+        val appContext = context.applicationContext
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val text = appContext.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                    text != null && repository.restoreBackup(text, prefs)
+                }.getOrDefault(false)
+            }
+            if (ok) com.lately.app.reminder.ReminderAlarms.rescheduleAll(appContext)
+            _backupMessage.value = if (ok) "Restored. Welcome back." else "That file is not a Lately backup."
         }
     }
 
