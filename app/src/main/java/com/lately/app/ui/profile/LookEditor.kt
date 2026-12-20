@@ -165,6 +165,38 @@ fun LookEditor(
             }
         }
 
+        val prefsT = com.lately.app.data.LocalAppPrefs.current
+        if (prefsT != null) {
+            val customs = com.lately.app.ui.theme.CustomTheme.parseAll(prefsT.string("customThemes", ""))
+            var builder by remember { mutableStateOf(false) }
+            Group("My themes")
+            if (customs.isNotEmpty()) {
+                customs.chunked(3).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { c -> ThemeTile(c.name, c.key, themeMode, accent, Modifier.weight(1f)) { onTheme(c.key) } }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+                customs.firstOrNull { it.key == themeMode }?.let { current ->
+                    ChoicePill("Delete \"${current.name}\"", false, {
+                        prefsT.set("customThemes", com.lately.app.ui.theme.CustomTheme.encodeAll(customs - current))
+                        onTheme("DARK")
+                    })
+                }
+            }
+            ChoicePill("+ Make your own", false, { builder = true })
+            if (builder) {
+                ThemeBuilderDialog(
+                    initial = null,
+                    onDismiss = { builder = false },
+                    onSave = { c ->
+                        prefsT.set("customThemes", com.lately.app.ui.theme.CustomTheme.encodeAll(customs + c))
+                        builder = false
+                        onTheme(c.key)
+                    }
+                )
+            }
+        }
         Group("Accent color")
         Text(
             "Buttons, highlights and the tab bar.",

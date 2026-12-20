@@ -185,7 +185,7 @@ val ThemeOptions: List<Pair<String, String>> = listOf(
     "PAPER" to "Paper", "PASTEL" to "Pastel", "POP" to "Pop art"
 )
 
-fun paletteFor(mode: String): LatelyPalette = when (mode) {
+fun paletteFor(mode: String): LatelyPalette = if (mode.startsWith("C:")) customPaletteFromKey(mode) else when (mode) {
     "LIGHT" -> LightPalette
     "DUSK" -> DuskPalette
     "OCEAN" -> OceanPalette
@@ -269,3 +269,61 @@ fun LatelyPalette.tone(base: Color): AreaTone {
 @Composable
 @ReadOnlyComposable
 fun areaTone(hex: String): AreaTone = Lately.palette.tone(parseHexColor(hex))
+
+
+// ---- Custom themes --------------------------------------------------------
+
+/** A saved theme made by the person: three colors, everything else is derived from them. */
+data class CustomTheme(val name: String, val bg: String, val ink: String, val accent: String) {
+    val key: String get() = "C:${bg.removePrefix("#")}:${ink.removePrefix("#")}:${accent.removePrefix("#")}"
+
+    companion object {
+        /** Saved as one line per theme: name|bg|ink|accent. */
+        fun parseAll(raw: String): List<CustomTheme> = raw.lines().mapNotNull { line ->
+            val p = line.split('|')
+            if (p.size == 4) CustomTheme(p[0], p[1], p[2], p[3]) else null
+        }
+
+        fun encodeAll(list: List<CustomTheme>): String =
+            list.joinToString("\n") { "${it.name.replace('|', ' ').replace('\n', ' ')}|${it.bg}|${it.ink}|${it.accent}" }
+
+        /** Why these colors cannot be saved, or null when they are fine. */
+        fun problem(bg: String, ink: String, accent: String): String? {
+            val b = com.lately.app.domain.model.parseHexColor(bg)
+            val i = com.lately.app.domain.model.parseHexColor(ink)
+            val a = com.lately.app.domain.model.parseHexColor(accent)
+            return when {
+                com.lately.app.domain.ColorRules.tooClose(bg, ink) ||
+                    com.lately.app.domain.ColorRules.tooClose(bg, accent) ||
+                    com.lately.app.domain.ColorRules.tooClose(ink, accent) -> "Two of these colors are too alike. Every color needs to be its own."
+                contrastRatio(i, b) < 4.5f -> "Text needs more contrast with the background."
+                contrastRatio(a, b) < 3f -> "The accent is hard to see on this background."
+                else -> null
+            }
+        }
+    }
+}
+
+/** Builds a full palette from three chosen colors; surfaces and soft ink are blended from them. */
+fun customPalette(bg: Color, ink: Color, accent: Color): LatelyPalette {
+    val dark = bg.luminance() < 0.5f
+    return LatelyPalette(
+        bg = bg,
+        surface = lerp(bg, ink, 0.07f),
+        surfaceHigh = lerp(bg, ink, 0.14f),
+        ink = ink,
+        inkSoft = lerp(bg, ink, 0.66f),
+        line = lerp(bg, ink, 0.24f),
+        accent = accent,
+        onAccent = if (accent.luminance() > 0.4f) Color(0xFF15170B) else Color.White,
+        isDark = dark,
+        petalSat = if (dark) 0.88f else 0.8f,
+        petalLight = if (dark) 0.7f else 0.62f
+    )
+}
+
+private fun customPaletteFromKey(key: String): LatelyPalette {
+    val p = key.split(':')
+    fun c(i: Int) = com.lately.app.domain.model.parseHexColor("#" + p.getOrElse(i) { "000000" })
+    return customPalette(c(1), c(2), c(3))
+}
