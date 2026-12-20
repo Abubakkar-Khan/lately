@@ -93,10 +93,6 @@ fun TodayScreen(
     val palette = Lately.palette
     val ui by viewModel.ui.collectAsState()
     val detail by viewModel.selectedDetail.collectAsState()
-    // Not saved: a rotation must never replay a spin.
-    var spinKey by remember { mutableIntStateOf(0) }
-    var spinning by remember { mutableStateOf(false) }
-    var spinArea by rememberSaveable { mutableStateOf<String?>(null) }
 
     OnResume(viewModel::refreshDate)
 
@@ -164,7 +160,6 @@ fun TodayScreen(
         if (state != null) {
             // Late at night with no check-in yet, Blossom is asleep.
             val sleepy = !state.checkedInToday && night
-            val spunArea = state.petals.firstOrNull { it.area.id == spinArea }?.area
 
             Box(Modifier.fillMaxWidth().padding(top = 4.dp).reveal(1), contentAlignment = Alignment.Center) {
                 LatelyFlower(
@@ -173,12 +168,10 @@ fun TodayScreen(
                     bloomKey = "today",
                     sleepy = sleepy,
                     modifier = Modifier.fillMaxWidth(0.92f),
-                    selectedAreaId = spunArea?.id ?: detail?.area?.id,
+                    selectedAreaId = detail?.area?.id,
                     celebrateKey = celebrateKey.takeIf { it > 0 },
-                    spinKey = spinKey,
                     dizzyKey = dizzyKey,
                     pull = { pullPx.floatValue / maxPull },
-                    onSpinResult = { spinArea = it; spinning = false },
                     onPetalClick = viewModel::selectArea
                 )
             }
@@ -226,24 +219,6 @@ fun TodayScreen(
                     }
                 }
 
-                AnimatedVisibility(
-                    visible = spunArea != null,
-                    enter = expandVertically(Motion.enter()) + fadeIn(Motion.enter()),
-                    exit = shrinkVertically(Motion.exit()) + fadeOut(Motion.exit())
-                ) {
-                    val area = spunArea
-                    if (area != null) {
-                        val tone = areaTone(area.hexColor)
-                        LatelyCard(Modifier.padding(top = 16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                GlyphBlob(area.iconKey, tone.fill, 48.dp, seed = area.name.length, alive = true)
-                                Text(BlossomSays.spinNudge(area.name), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                                GlyphButton("close", "Dismiss", { spinArea = null })
-                            }
-                        }
-                    }
-                }
-
                 Spacer(Modifier.height(20.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     LatelyButton(
@@ -253,21 +228,6 @@ fun TodayScreen(
                         glyph = if (state.checkedInToday) null else "plus",
                         modifier = Modifier.weight(1f)
                     )
-                    if (state.petals.size >= 2) {
-                        LatelyButton(
-                            text = "Spin",
-                            onClick = {
-                                if (!spinning) {
-                                    spinning = true
-                                    spinArea = null
-                                    spinKey++
-                                }
-                            },
-                            style = ButtonStyle.Soft,
-                            glyph = "spin",
-                            enabled = !spinning
-                        )
-                    }
                 }
             }
 

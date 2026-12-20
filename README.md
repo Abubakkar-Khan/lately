@@ -35,7 +35,7 @@ Built with Kotlin, Jetpack Compose, Room and WorkManager.
 
 | Area | What it does |
 |---|---|
-| **Today** | A calm sky scene that follows the time of day and your mood. Blossom, a short warm line from Blossom, one button to check in, a **Spin** button, and your week at a glance. |
+| **Today** | A calm sky scene that follows the time of day and your mood. Blossom, a short warm line from Blossom, one button to check in and your week at a glance. |
 | **Check in** | Pick one of 10 moods with a strength (Gentle, Medium, Strong) and optional context. A mood alone is a complete check-in. Optionally drag a petal per life area to fill it (1 to 5), then add a note. |
 | **Lately** | Week, Month, Year or Custom ranges, mood summary, per-area charts with gentle comparisons, your own aims per area, notes, a mood-calendar teaser and **keepsakes**. |
 | **Mood calendar** | Every day as a little face. Month view with a day sheet, and a Year view with 12 mini months. |

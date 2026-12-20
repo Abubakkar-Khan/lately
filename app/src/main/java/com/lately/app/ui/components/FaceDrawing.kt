@@ -110,10 +110,11 @@ fun DrawScope.drawFaceFeatures(
             val a = normalAlpha
             when (style) {
                 FaceStyle.CLASSIC -> {
-                    val rx = r * 0.12f
-                    val ry = r * 0.165f * e.open.coerceAtLeast(0.15f) * blink
+                    // Excited eyes grow a little so the glints have room.
+                    val rx = r * (0.12f + 0.035f * e.sparkle)
+                    val ry = r * (0.165f + 0.045f * e.sparkle) * e.open.coerceAtLeast(0.15f) * blink
                     drawOval(ink.copy(alpha = a), Offset(ex - rx, ey - ry), Size(rx * 2, ry * 2))
-                    if (e.open > 0.45f) {
+                    if (e.open > 0.45f && e.sparkle < 0.3f) {
                         drawCircle(Color.White.copy(alpha = a), r * 0.05f, Offset(ex - rx * 0.3f, ey - ry * 0.4f))
                     }
                 }
@@ -146,11 +147,14 @@ fun DrawScope.drawFaceFeatures(
             }
         }
         if (e.sparkle > 0.01f && normalAlpha > 0.01f) {
-            // Star-glint eyes: a bright four-point star that pulses, so excitement reads at any size.
-            val pulse = 0.82f + 0.18f * sin(time * 9f + side)
-            val s = r * 0.13f * e.sparkle * pulse
-            drawPath(starPath(ex - r * 0.035f, ey - r * 0.045f, s), Color.White.copy(alpha = normalAlpha))
-            drawCircle(Color.White.copy(alpha = normalAlpha * 0.9f), r * 0.025f * e.sparkle, Offset(ex + r * 0.06f, ey + r * 0.07f))
+            // Two small twinkles inside a big dark eye: a four-point star up-left that gently pulses,
+            // and a round glint down-right. Small on purpose, so the eye still reads as an eye.
+            val pulse = 0.85f + 0.15f * sin(time * 8f + side)
+            val rx = r * (0.12f + 0.035f * e.sparkle)
+            val ry = r * (0.165f + 0.045f * e.sparkle) * e.open.coerceAtLeast(0.15f)
+            val s = (minOf(rx, ry) * 0.62f) * e.sparkle * pulse
+            drawPath(starPath(ex - rx * 0.28f, ey - ry * 0.32f, s), Color.White.copy(alpha = normalAlpha))
+            drawCircle(Color.White.copy(alpha = normalAlpha * 0.9f), minOf(rx, ry) * 0.2f * e.sparkle, Offset(ex + rx * 0.38f, ey + ry * 0.42f))
         }
         if (closed > 0.01f && happy < 0.5f) {
             val lid = Path().apply {

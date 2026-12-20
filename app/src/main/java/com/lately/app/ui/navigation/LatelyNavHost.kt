@@ -205,7 +205,8 @@ private fun MainApp(
             modifier = Modifier.fillMaxSize(),
             transitionSpec = {
                 if (targetState != null) {
-                    (fadeIn(Motion.enter(Motion.Enter)) + slideInVertically(Motion.enter(Motion.Enter)) { it / 8 }) togetherWith
+                    (fadeIn(Motion.enter(Motion.Enter)) + slideInVertically(Motion.enter(Motion.Enter)) { it / 8 } +
+                        androidx.compose.animation.scaleIn(Motion.soft(), initialScale = 0.94f)) togetherWith
                         fadeOut(Motion.exit(160))
                 } else {
                     fadeIn(snap()) togetherWith (fadeOut(Motion.exit(240)) + slideOutVertically(Motion.exit(260)) { it / 10 })

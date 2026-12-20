@@ -202,7 +202,8 @@ fun LatelySwitch(
     val motion = rememberMotionEnabled()
     val track by animateColorAsState(if (checked) palette.accent else palette.surfaceHigh, Motion.color(), label = "track")
     val thumb by animateColorAsState(if (checked) palette.onAccent else palette.inkSoft, Motion.color(), label = "thumb")
-    val x by animateDpAsState(if (checked) 22.dp else 0.dp, if (motion) Motion.tactile() else snap(), label = "thumbX")
+    val slide by androidx.compose.animation.core.animateFloatAsState(if (checked) 1f else 0f, if (motion) Motion.tactile() else snap(), label = "thumbX")
+    val x = 22.dp * slide
     Box(
         modifier = modifier
             .size(width = 56.dp, height = 48.dp)
@@ -219,6 +220,8 @@ fun LatelySwitch(
                 Modifier
                     .offset { IntOffset((4.dp + x).roundToPx(), 4.dp.roundToPx()) }
                     .size(22.dp)
+                    // The thumb stretches while it travels, like a drop of liquid.
+                    .graphicsLayer { scaleX = 1f + 0.45f * kotlin.math.sin(Math.PI.toFloat() * slide.coerceIn(0f, 1f)) }
                     .background(thumb, CircleShape)
             )
         }
