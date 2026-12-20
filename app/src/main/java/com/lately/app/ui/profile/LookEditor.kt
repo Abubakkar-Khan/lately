@@ -231,10 +231,6 @@ fun LookEditor(
                 com.lately.app.ui.theme.UiStyle.entries.forEach {
                     GatePill(game, "style:${it.name}", it.label, styleNow == it, { hint = it }) { prefsS.set(com.lately.app.ui.theme.UiStyle.KEY, it.name) }
                 }
-                ChoicePill(
-                    "Gradients", prefsS.bool(com.lately.app.ui.theme.UiStyle.GRADIENT_KEY, false),
-                    { prefsS.set(com.lately.app.ui.theme.UiStyle.GRADIENT_KEY, !prefsS.bool(com.lately.app.ui.theme.UiStyle.GRADIENT_KEY, false)) }
-                )
             }
             Group("Font")
             val fontNow = com.lately.app.ui.theme.AppFont.from(prefsS.string(com.lately.app.ui.theme.AppFont.KEY, "NUNITO"))

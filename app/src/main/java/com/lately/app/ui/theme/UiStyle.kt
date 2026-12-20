@@ -30,13 +30,11 @@ enum class UiStyle(val label: String) {
 
     companion object {
         const val KEY = "uiStyle"
-        const val GRADIENT_KEY = "gradients"
         fun from(key: String) = entries.firstOrNull { it.name == key } ?: FLAT
     }
 }
 
 val LocalUiStyle = staticCompositionLocalOf { UiStyle.FLAT }
-val LocalGradients = staticCompositionLocalOf { false }
 
 private fun darken(c: Color, by: Float) = lerp(c, Color.Black, by)
 private fun lighten(c: Color, by: Float) = lerp(c, Color.White, by)
@@ -49,11 +47,8 @@ private fun lighten(c: Color, by: Float) = lerp(c, Color.White, by)
 @Composable
 fun Modifier.surfaceStyle(color: Color, shape: Shape, raised: Boolean = false, outlineColor: Color = Lately.palette.line): Modifier {
     val style = LocalUiStyle.current
-    val gradients = LocalGradients.current
     val palette = Lately.palette
-    val brush: Brush = if (gradients) {
-        Brush.verticalGradient(listOf(lighten(color, 0.14f), color, darken(color, 0.08f)))
-    } else SolidColor(color)
+    val brush: Brush = SolidColor(color)
 
     return when (style) {
         UiStyle.FLAT -> this.background(brush, shape)

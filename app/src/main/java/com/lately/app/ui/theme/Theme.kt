@@ -38,7 +38,6 @@ fun LatelyTheme(
     haptics: Boolean = false,
     look: FlowerLook = FlowerLook.Default,
     uiStyle: UiStyle = UiStyle.FLAT,
-    gradients: Boolean = false,
     font: AppFont = AppFont.NUNITO,
     content: @Composable () -> Unit
 ) {
@@ -91,7 +90,6 @@ fun LatelyTheme(
         LocalHapticsEnabled provides haptics,
         LocalFlowerLook provides look,
         LocalUiStyle provides uiStyle,
-        LocalGradients provides gradients,
         LocalDensity provides density
     ) {
         MaterialTheme(colorScheme = colorScheme, typography = remember(font) { typographyFor(font) }) {

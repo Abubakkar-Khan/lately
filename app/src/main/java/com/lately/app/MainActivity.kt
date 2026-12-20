@@ -38,7 +38,6 @@ class MainActivity : ComponentActivity() {
                 haptics = user?.haptics ?: false,
                 look = user?.flowerLook() ?: FlowerLook.Default,
                 uiStyle = com.lately.app.ui.theme.UiStyle.from(appPrefs.string(com.lately.app.ui.theme.UiStyle.KEY, "FLAT")),
-                gradients = appPrefs.bool(com.lately.app.ui.theme.UiStyle.GRADIENT_KEY, false),
                 font = com.lately.app.ui.theme.AppFont.from(appPrefs.string(com.lately.app.ui.theme.AppFont.KEY, "NUNITO"))
             ) {
                 CompositionLocalProvider(
