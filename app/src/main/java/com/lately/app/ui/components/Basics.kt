@@ -10,6 +10,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -247,20 +248,11 @@ fun MoodBadge(
         modifier
             .size(size)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .background(fill, BlobShape(seed = mood.ordinal + 3, wobble = 0.07f)),
+            .background(fill, BlobShape(seed = mood.ordinal + 3, wobble = 0.07f))
+            // A ring in the mood color keeps the badge defined on dark backgrounds.
+            .border(1.6.dp, tone.line.copy(alpha = if (selected) 0f else 0.8f), BlobShape(seed = mood.ordinal + 3, wobble = 0.07f)),
         contentAlignment = Alignment.Center
     ) {
         MoodFace(mood.expression, Modifier.size(size * 0.78f), ink = if (selected) FaceInk else palette.ink)
     }
-}
-
-/** A small Blossom for page headers: it blinks, looks where you tap, and purrs if you hold it. */
-@Composable
-fun PageBlossom(expression: FaceExpression, modifier: Modifier = Modifier, size: Dp = 110.dp) {
-    LatelyFlower(
-        petals = emptyList(),
-        expression = expression,
-        ambient = false,
-        modifier = modifier.size(size)
-    )
 }

@@ -14,7 +14,8 @@ data class FaceExpression(
     val cheeks: Float,   // blush strength 0..1
     val brow: Float,     // -1 angry (inner ends down) .. 1 worried (inner ends up), 0 none
     val happyEyes: Float, // 0 normal eyes .. 1 upturned arcs
-    val ears: Float = 0.3f // -1 flat back .. 1 perked up
+    val ears: Float = 0.3f, // -1 flat back .. 1 perked up
+    val sparkle: Float = 0f // 0 normal eyes .. 1 star-glint eyes and a bouncy body (excited)
 ) {
     companion object {
         val Neutral = FaceExpression(0.8f, 0.45f, 0f, 0.35f, 0f, 0f)
@@ -45,7 +46,7 @@ enum class Mood(
 ) {
     HAPPY("happy", "Happy", "#FFD166", FaceExpression(0.95f, 0.85f, 0.7f, 0.65f, 0f, 0f, 0.6f)),
     CALM("calm", "Calm", "#8FDCBF", FaceExpression(0.5f, 0.45f, 0f, 0.35f, 0f, 0f, 0.25f)),
-    EXCITED("excited", "Excited", "#FF9E7A", FaceExpression(1.1f, 0.95f, 1f, 0.7f, 0f, 0.35f, 1f)),
+    EXCITED("excited", "Excited", "#FF9E7A", FaceExpression(1.05f, 1f, 1f, 0.8f, 0f, 0f, 1f, sparkle = 1f)),
     SAD("sad", "Sad", "#8EC5FF", FaceExpression(0.8f, -0.45f, 0f, 0f, 0.7f, 0f, -0.8f)),
     TIRED("tired", "Tired", "#B9A8F0", FaceExpression(0.18f, 0.05f, 0f, 0.2f, 0f, 0f, -0.55f)),
     ANXIOUS("anxious", "Anxious", "#D6A8F5", FaceExpression(1.1f, -0.1f, 0f, 0.1f, 0.85f, 0f, 0.9f)),

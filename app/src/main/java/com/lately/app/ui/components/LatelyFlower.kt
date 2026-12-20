@@ -60,6 +60,7 @@ import com.lately.app.ui.theme.Motion
 import com.lately.app.ui.theme.PetalShape
 import com.lately.app.ui.theme.overshoot
 import com.lately.app.ui.theme.rememberMotionEnabled
+import com.lately.app.ui.theme.rememberFlowClock
 import com.lately.app.ui.theme.rememberTick
 import com.lately.app.ui.theme.tone
 import kotlinx.coroutines.Job
@@ -67,6 +68,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
@@ -221,16 +223,8 @@ fun LatelyFlower(
             .collect { tick() }
     }
 
-    val idle = rememberInfiniteTransition(label = "flowerIdle")
-    val sway = idle.animateFloat(
-        0f, TwoPi, infiniteRepeatable(tween(6400, easing = LinearEasing), RepeatMode.Restart), label = "sway"
-    )
-    val blink = idle.animateFloat(
-        0f, 1f, infiniteRepeatable(tween(4300, easing = LinearEasing), RepeatMode.Restart), label = "blink"
-    )
-    val yawn = idle.animateFloat(
-        0f, 1f, infiniteRepeatable(tween(14000, easing = LinearEasing), RepeatMode.Restart), label = "yawn"
-    )
+    // One continuous clock drives sway, liquid, blink and yawn. It never restarts, so nothing jumps.
+    val clock = rememberFlowClock()
     val face = rememberAnimatedExpression(expression)
 
     val tones = petals.map { palette.tone(it.color) }
@@ -324,12 +318,16 @@ fun LatelyFlower(
                     val pullV = pull().coerceIn(0f, 1f)
                     withTransform({ scale(1f - 0.05f * pullV, 1f + 0.16f * pullV, Offset(c.x, c.y + r)) }) {
                     val b = bloom.value
-                    val p = if (motion) sway.value else 0f
+                    val now = clock.value
+                    val p = if (motion) now * 0.98f else 0f
                     val hopV = hop.value
                     val spinDeg = spin.value
                     val purrF = purr.value
                     val breathe = 1f + 0.012f * sin(p * 1.6f)
-                    val bodyY = -max(hopV, 0f) * r * 0.1f
+                    val excite = if (motion) face.current().sparkle else 0f
+                    // Excited Blossom bounces on the beat: squash on landing, stretch in the air.
+                    val beat = abs(sin(now * 5.2f))
+                    val bodyY = -(max(hopV, 0f) + excite * 0.55f * beat) * r * 0.1f
 
                     if (ambient && motion && tones.isNotEmpty()) drawAmbient(c, r, p, tones)
 
@@ -372,14 +370,14 @@ fun LatelyFlower(
                     val tf = (b / 0.3f).coerceIn(0f, 1f)
                     val pokeV = poke.value
                     val jitter = if (motion) purrF * 0.014f * sin(p * 40f) else 0f
-                    val squashY = 1f - 0.13f * pokeV + 0.06f * hopV + jitter
-                    val squashX = 1f + 0.13f * pokeV - 0.04f * hopV - jitter
+                    val squashY = 1f - 0.13f * pokeV + 0.06f * hopV + jitter + excite * 0.07f * (beat - 0.5f)
+                    val squashX = 1f + 0.13f * pokeV - 0.04f * hopV - jitter - excite * 0.05f * (beat - 0.5f)
                     val rc = r * 0.3f * breathe
                     val faceC = Offset(c.x, c.y + bodyY + (if (motion) sin(p - 0.7f) * r * 0.012f else 0f))
 
                     // Expression, with yawns and purring layered on top of the mood.
                     var e = face.current()
-                    val yt = yawn.value
+                    val yt = (now / 14f) % 1f
                     val yawnAmount = if (motion && yt in 0.90f..0.98f) sin((yt - 0.90f) / 0.08f * PI.toFloat()) else 0f
                     if (yawnAmount > 0f) {
                         e = e.copy(open = e.open * (1f - 0.9f * yawnAmount), grin = max(e.grin, yawnAmount), ears = e.ears - 0.5f * yawnAmount)
@@ -391,7 +389,7 @@ fun LatelyFlower(
                             curve = max(e.curve, 0.8f * purrF)
                         )
                     }
-                    val bt = if (motion) blink.value else 0f
+                    val bt = if (motion) (now / 4.3f) % 1f else 0f
                     val twitchL = twitch(bt, 0.30f)
                     val twitchR = twitch(bt, 0.66f)
                     val gz = gaze.value
@@ -409,9 +407,10 @@ fun LatelyFlower(
                     }) {
                         if (look.kind == FaceKind.CAT) drawEars(faceC, rc, look.color.color, earInner, e.ears, twitchL, twitchR)
                         drawCircle(look.color.color, rc, faceC)
-                        drawFaceFeatures(faceC, rc, e, look.face, look.kind, FaceInk, bt, eyeShift)
+                        drawFaceFeatures(faceC, rc, e, look.face, look.kind, FaceInk, bt, eyeShift, now)
                         drawAccessory(look.accessory, faceC, rc)
                     }
+                    if (excite > 0.02f) drawExciteSparks(c, r, now, excite, tones)
                     if (sleepy && motion) drawSleepZ(faceC, rc, p)
                     if (dizzy.value > 0.02f) drawDizzyEyes(faceC, rc, dizzy.value, p)
                     if (burst.value in 0.01f..0.99f) drawBurst(c, r, burst.value, tones)
@@ -438,6 +437,18 @@ private fun DrawScope.drawAmbient(c: Offset, r: Float, p: Float, tones: List<Are
         val y = c.y + sin(a) * dist - f * r * 0.3f
         val alpha = sin(f * PI.toFloat()) * 0.6f
         drawCircle(tones[i % tones.size].light.copy(alpha = alpha), r * (0.014f + 0.01f * (i % 3)), Offset(x, y))
+    }
+}
+
+/** Little stars popping around Blossom while excited, each growing and fading on its own beat. */
+private fun DrawScope.drawExciteSparks(c: Offset, r: Float, now: Float, amount: Float, tones: List<AreaTone>) {
+    for (i in 0 until 7) {
+        val f = (now * 0.9f + i * 0.143f) % 1f
+        val a = i * 0.9f + 0.4f
+        val dist = r * (0.78f + 0.22f * ((i * 5) % 4) / 3f)
+        val size = r * 0.055f * sin(f * PI.toFloat()) * amount
+        val color = if (tones.isEmpty()) Color(0xFFFFE27A) else tones[i % tones.size].light
+        drawPath(starPath(c.x + cos(a) * dist, c.y + sin(a) * dist * 0.9f, size), color.copy(alpha = sin(f * PI.toFloat())))
     }
 }
 
@@ -571,19 +582,25 @@ private fun DrawScope.drawPetal(
 
                 FillStyle.LIQUID -> {
                     val amp = len * 0.035f
-                    val liquid = Path().apply {
-                        moveTo(-w, baseY + 2f)
-                        val steps = 14
-                        for (s in 0..steps) {
-                            val x = -w + 2f * w * s / steps
-                            val y = surface + amp * sin(wavePhase + x / halfW * 2.6f) +
-                                amp * 0.5f * sin(wavePhase * 1.7f - x / halfW * 4.1f)
-                            lineTo(x, y)
+                    // A lighter wave rolls behind the main one, so the surface looks like moving liquid.
+                    for (layer in 0..1) {
+                        val back = layer == 0
+                        val liquid = Path().apply {
+                            moveTo(-w, baseY + 2f)
+                            val steps = 16
+                            for (s in 0..steps) {
+                                val x = -w + 2f * w * s / steps
+                                val ph = if (back) -wavePhase * 0.8f + 1.9f else wavePhase
+                                val y = surface + (if (back) -amp * 0.5f else 0f) +
+                                    amp * sin(ph + x / halfW * 2.6f) +
+                                    amp * 0.5f * sin(ph * 1.7f - x / halfW * 4.1f)
+                                lineTo(x, y)
+                            }
+                            lineTo(w, baseY + 2f)
+                            close()
                         }
-                        lineTo(w, baseY + 2f)
-                        close()
+                        drawPath(liquid, if (back) tone.fill.copy(alpha = 0.5f) else tone.fill)
                     }
-                    drawPath(liquid, tone.fill)
                 }
 
                 FillStyle.BANDS -> {

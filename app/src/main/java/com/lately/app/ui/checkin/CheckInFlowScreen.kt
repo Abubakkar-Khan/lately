@@ -79,7 +79,7 @@ import com.lately.app.ui.components.GlyphBlob
 import com.lately.app.ui.components.GlyphButton
 import com.lately.app.ui.components.LatelyButton
 import com.lately.app.ui.components.LatelyFlower
-import com.lately.app.ui.components.MoodBadge
+import com.lately.app.ui.components.MoodBlob
 import com.lately.app.ui.components.SegmentedPills
 import com.lately.app.ui.components.bouncy
 import com.lately.app.ui.theme.Accessory
@@ -216,6 +216,7 @@ private fun MoodStep(
 ) {
     val palette = Lately.palette
     val tick = rememberTick()
+    val flow = com.lately.app.ui.theme.rememberFlowClock()
     // Holding a mood pops it up like a sticker.
     var popped by remember { mutableStateOf<Mood?>(null) }
     LaunchedEffect(popped) {
@@ -267,7 +268,7 @@ private fun MoodStep(
                             ) { onMood(mood) },
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Box(Modifier.graphicsLayer { scaleX = pop; scaleY = pop }) { MoodBadge(mood, 62.dp, selected = selected) }
+                        Box(Modifier.graphicsLayer { scaleX = pop; scaleY = pop }) { MoodBlob(mood, 62.dp, selected, flow) }
                         Spacer(Modifier.height(4.dp))
                         Text(
                             mood.label,

@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import com.lately.app.domain.Mood
 import com.lately.app.ui.theme.Lately
+import com.lately.app.ui.theme.rememberFlowClock
 import com.lately.app.ui.theme.rememberMotionEnabled
 import kotlin.math.PI
 import kotlin.math.cos
@@ -53,9 +54,7 @@ fun SkyScene(
 ) {
     val palette = Lately.palette
     val motion = rememberMotionEnabled()
-    val clock = rememberInfiniteTransition(label = "sky").animateFloat(
-        0f, 1f, infiniteRepeatable(tween(40_000, easing = LinearEasing), RepeatMode.Restart), label = "skyClock"
-    )
+    val clock = rememberFlowClock()
     val weather = weatherFor(mood)
     val night = hour >= 20 || hour < 5
 
@@ -66,18 +65,18 @@ fun SkyScene(
         hour in 17..19 -> Color(0xFFC7A6F0)
         else -> Color(0xFF2A2F5A)
     }
-    val strength = if (palette.isDark) 0.3f else 0.5f
+    val strength = if (palette.isDark) 0.5f else 0.5f
     val back = remember(palette, sky) { lerp(palette.bg, sky, strength * 0.65f) }
     val front = remember(palette, sky) { lerp(palette.bg, sky, strength) }
     val cloud = remember(palette, mood) {
         val base = if (weather == Weather.Rain) Color(0xFF9AA6C0) else Color.White
-        lerp(palette.bg, base, if (palette.isDark) 0.18f else 0.55f)
+        if (palette.isDark) lerp(palette.surfaceHigh, Color.White, 0.45f) else lerp(palette.bg, base, 0.55f)
     }
     val star = if (palette.isDark) Color.White else palette.inkSoft
 
     Spacer(
         modifier.drawBehind {
-            val t = if (motion) clock.value else 0f
+            val t = if (motion) clock.value / 40f else 0f
             val w = size.width
             val h = size.height
             val lift = -pull() * h * 0.05f

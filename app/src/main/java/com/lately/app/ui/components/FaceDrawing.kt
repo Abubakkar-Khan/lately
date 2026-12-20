@@ -44,9 +44,10 @@ class AnimatedExpression(
     private val cheeks: State<Float>,
     private val brow: State<Float>,
     private val happy: State<Float>,
-    private val ears: State<Float>
+    private val ears: State<Float>,
+    private val sparkle: State<Float>
 ) {
-    fun current() = FaceExpression(open.value, curve.value, grin.value, cheeks.value, brow.value, happy.value, ears.value)
+    fun current() = FaceExpression(open.value, curve.value, grin.value, cheeks.value, brow.value, happy.value, ears.value, sparkle.value)
 }
 
 @Composable
@@ -60,7 +61,8 @@ fun rememberAnimatedExpression(target: FaceExpression): AnimatedExpression {
         animateFloatAsState(target.cheeks, spec(), label = "cheeks"),
         animateFloatAsState(target.brow, spec(), label = "brow"),
         animateFloatAsState(target.happyEyes, spec(), label = "happy"),
-        animateFloatAsState(target.ears, spec(), label = "ears")
+        animateFloatAsState(target.ears, spec(), label = "ears"),
+        animateFloatAsState(target.sparkle, spec(), label = "sparkle")
     )
 }
 
@@ -91,7 +93,8 @@ fun DrawScope.drawFaceFeatures(
     kind: FaceKind,
     ink: Color,
     blinkT: Float,
-    gaze: Offset
+    gaze: Offset,
+    time: Float = 0f
 ) {
     val blink = if (blinkT > 0.92f) 1f - sin((blinkT - 0.92f) / 0.08f * PI.toFloat()) * 0.95f else 1f
     val eyeY = c.y - r * 0.04f
@@ -141,6 +144,13 @@ fun DrawScope.drawFaceFeatures(
                     )
                 }
             }
+        }
+        if (e.sparkle > 0.01f && normalAlpha > 0.01f) {
+            // Star-glint eyes: a bright four-point star that pulses, so excitement reads at any size.
+            val pulse = 0.82f + 0.18f * sin(time * 9f + side)
+            val s = r * 0.13f * e.sparkle * pulse
+            drawPath(starPath(ex - r * 0.035f, ey - r * 0.045f, s), Color.White.copy(alpha = normalAlpha))
+            drawCircle(Color.White.copy(alpha = normalAlpha * 0.9f), r * 0.025f * e.sparkle, Offset(ex + r * 0.06f, ey + r * 0.07f))
         }
         if (closed > 0.01f && happy < 0.5f) {
             val lid = Path().apply {
@@ -253,7 +263,7 @@ fun DrawScope.drawEars(c: Offset, r: Float, color: Color, inner: Color, perk: Fl
     }
 }
 
-private fun starPath(cx: Float, cy: Float, s: Float) = Path().apply {
+internal fun starPath(cx: Float, cy: Float, s: Float) = Path().apply {
     moveTo(cx, cy - s)
     quadraticBezierTo(cx, cy, cx + s, cy)
     quadraticBezierTo(cx, cy, cx, cy + s)
