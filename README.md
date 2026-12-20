@@ -54,6 +54,17 @@ app/schemas/  exported Room schemas (database version 4, with real migrations fr
 
 JDK 17, Android SDK 35.
 
+## Install
+
+1. Build it: `./gradlew assembleDebug` (the first build downloads Gradle 8.9 and the dependencies).
+2. The APK is at `app/build/outputs/apk/debug/app-debug.apk`. Copy it to an Android 8.0 (API 26) or newer phone and open it, allowing installs from your file manager if asked.
+3. On first launch you pick a name, your areas and a look. There is no sign-in.
+
+## Status
+
+- Builds, lints clean, and the unit tests pass (date ranges, calendar, name rules).
+- Not yet tested on a physical device or emulator, so visuals, animation smoothness and the database upgrade path have only been checked by reading the code and the generated Room schema.
+- Not built: breathing exercise, app lock, photos (Memories was removed on purpose), cloud sync.
 ## Credits
 
 - Made by Abubakkar Khan, Areeb Khan and Abdul Wasay.
