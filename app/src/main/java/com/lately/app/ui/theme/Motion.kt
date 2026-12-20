@@ -6,10 +6,15 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.remember
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import com.lately.app.ui.navigation.LocalTabActive
 
 /**
  * Every duration, spring and easing in the app lives here.
@@ -76,4 +81,26 @@ fun overshoot(t: Float, amount: Float = 1.4f): Float {
     val c3 = amount + 1f
     val x = t - 1f
     return 1f + c3 * x * x * x + amount * x * x
+}
+
+/**
+ * A steady clock in seconds that never wraps or restarts, so waves and sways flow without a
+ * visible seam. Read .value only while drawing: that redraws, it does not recompose.
+ * It stops while the page is hidden or motion is off, so idle pages cost nothing.
+ */
+@Composable
+fun rememberFlowClock(running: Boolean = LocalTabActive.current && rememberMotionEnabled()): State<Float> {
+    val time = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(running) {
+        if (!running) return@LaunchedEffect
+        var last = withFrameNanos { it }
+        while (true) {
+            withFrameNanos { now ->
+                // Clamp so a long pause (app in background) does not jump the animation.
+                time.floatValue += ((now - last) / 1_000_000_000f).coerceAtMost(0.05f)
+                last = now
+            }
+        }
+    }
+    return time
 }

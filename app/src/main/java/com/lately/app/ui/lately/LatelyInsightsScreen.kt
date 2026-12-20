@@ -10,7 +10,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.navigationBarsPadding
 import com.lately.app.ui.components.GlyphIcon
-import com.lately.app.ui.components.PageBlossom
 import com.lately.app.ui.theme.tone
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -101,7 +100,6 @@ fun LatelyInsightsScreen(viewModel: LatelyViewModel, onOpenMoodCalendar: () -> U
         Spacer(Modifier.height(20.dp))
         Row(Modifier.reveal(0), verticalAlignment = Alignment.CenterVertically) {
             Text("Lately", style = MaterialTheme.typography.displayMedium, modifier = Modifier.weight(1f))
-            PageBlossom(com.lately.app.domain.Mood.FOCUSED.expression)
         }
         val state = ui
         AnimatedContent(

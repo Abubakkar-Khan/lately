@@ -154,10 +154,9 @@ private fun MainApp(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        // Pages ease out as they slide away: a little fade and shrink.
+                        // Pages shrink a little as they slide away. No alpha: a full-page fade needs an offscreen layer.
                         val distance = ((pagerState.currentPage - index) + pagerState.currentPageOffsetFraction)
                             .absoluteValue.coerceIn(0f, 1f)
-                        alpha = 1f - 0.45f * distance
                         val s = 1f - 0.05f * distance
                         scaleX = s
                         scaleY = s
