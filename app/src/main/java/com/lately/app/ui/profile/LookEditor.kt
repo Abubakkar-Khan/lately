@@ -189,7 +189,7 @@ fun LookEditor(
                     val themeId = "theme:$mode"
                     val themeOpen = game?.isUnlocked(themeId) ?: true
                     ThemeTile(
-                        if (themeOpen) label else "$label Ã‚Â· ${com.lately.app.domain.Shop.price(themeId)}",
+                        if (themeOpen) label else "$label · ${com.lately.app.domain.Shop.price(themeId)}",
                         mode, themeMode, accent, Modifier.weight(1f)
                     ) { if (themeOpen) onTheme(mode) else hint = themeId }
                 }
@@ -352,5 +352,5 @@ private fun GatePill(
 ) {
     val open = game?.isUnlocked(id) ?: true
     if (open) ChoicePill(label, selected, onPick)
-    else ChoicePill("$label  Ã‚Â·  ${com.lately.app.domain.Shop.price(id)}", false, { onLocked(id) })
+    else ChoicePill("$label  ·  ${com.lately.app.domain.Shop.price(id)}", false, { onLocked(id) })
 }

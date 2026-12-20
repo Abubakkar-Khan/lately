@@ -62,7 +62,7 @@ The app has four layers. UI never talks to the database directly; it goes throug
 | Layer | Package | Responsibility |
 |---|---|---|
 | UI | `ui/*` | Compose screens, the flower, themes, motion |
-| ViewModels | `ui/*/â€¦ViewModel.kt` | Turn flows from the repository into screen state; hold no Android views |
+| ViewModels | `ui/*/…ViewModel.kt` | Turn flows from the repository into screen state; hold no Android views |
 | Domain | `domain/` | `Insights`, `Mood`, `BlossomSays`, `Milestones`, `NameValidator`, area presets |
 | Data | `data/`, `reminder/` | Room entities and DAOs, `LatelyRepository`, WorkManager reminder |
 

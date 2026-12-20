@@ -78,13 +78,14 @@ fun GameCard(game: GameEngine, modifier: Modifier = Modifier) {
         }
     }
 
+    val dewShown by androidx.compose.animation.core.animateIntAsState(s.dew, androidx.compose.animation.core.tween(700, easing = Motion.EaseOut), label = "dew")
     LatelyCard(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 LevelBadge(s.level)
                 Column(Modifier.weight(1f)) {
                     Text(s.title, style = MaterialTheme.typography.titleMedium)
-                    Text("Level ${s.level}  Â·  ${s.dew} Dew", style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft)
+                    Text("Level ${s.level}  ·  $dewShown Dew", style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft)
                 }
                 StreakPill(s.streak)
             }

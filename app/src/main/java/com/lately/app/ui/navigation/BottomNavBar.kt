@@ -26,6 +26,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -83,6 +84,12 @@ fun LatelyBottomBar(
                         }
                         .width(slot)
                         .fillMaxHeight()
+                        .graphicsLayer {
+                            // The highlight stretches like jelly while it travels, then snaps back to size.
+                            val frac = (pagerState.currentPage + pagerState.currentPageOffsetFraction).let { it - kotlin.math.floor(it) }
+                            scaleX = 1f + 0.4f * kotlin.math.sin(Math.PI.toFloat() * frac)
+                            scaleY = 1f - 0.08f * kotlin.math.sin(Math.PI.toFloat() * frac)
+                        }
                         .background(palette.accent, RoundedCornerShape(22.dp))
                 )
                 Row(Modifier.fillMaxSize()) {
@@ -130,7 +137,11 @@ private fun TabItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        GlyphIcon(tab.glyph, tint, size = 24.dp)
+        // The chosen icon hops up and wobbles to a stop.
+        val hop by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0f, Motion.jelly(), label = "tabHop")
+        Box(Modifier.graphicsLayer { translationY = -6.dp.toPx() * hop; scaleX = 1f + 0.15f * hop; scaleY = 1f + 0.15f * hop }) {
+            GlyphIcon(tab.glyph, tint, size = 24.dp)
+        }
         Text(
             tab.label,
             style = MaterialTheme.typography.labelSmall,
