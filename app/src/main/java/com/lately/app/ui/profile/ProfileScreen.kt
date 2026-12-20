@@ -127,7 +127,10 @@ fun ProfileScreen(
                 Spacer(Modifier.height(8.dp))
                 when (current) {
                     YouPage.Look -> LookPage(viewModel, user)
-                    YouPage.Reminders -> RemindersPage(viewModel, user)
+                    YouPage.Reminders -> {
+                        val ctx = LocalContext.current
+                        RemindersScreen(user) { viewModel.setPrivateNotifications(ctx, user, it) }
+                    }
                     YouPage.Areas -> AreasPage(viewModel)
                     YouPage.Privacy -> PrivacyPage(viewModel)
                     YouPage.Access -> AccessibilityPage(viewModel, user)
@@ -199,17 +202,12 @@ private fun Hub(
     Spacer(Modifier.height(20.dp))
     Column(Modifier.reveal(2), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SettingRow("Look and Blossom", subtitle = "Theme, petals, face and extras", glyph = "palette", onClick = { open(YouPage.Look) })
-        SettingRow("Reminders", subtitle = reminderSummary(user), glyph = "bell", onClick = { open(YouPage.Reminders) })
+        SettingRow("Reminders", subtitle = reminderSummary(com.lately.app.data.LocalAppPrefs.current), glyph = "bell", onClick = { open(YouPage.Reminders) })
         SettingRow("Your areas", subtitle = "Add or remove parts of life", glyph = "leaf", onClick = { open(YouPage.Areas) })
         SettingRow("Privacy and data", subtitle = "Export, clear, start over", glyph = "shield", onClick = { open(YouPage.Privacy) })
         SettingRow("Accessibility", subtitle = "Text size, motion, haptics", glyph = "eye", onClick = { open(YouPage.Access) })
         SettingRow("About", subtitle = "Version and credits", glyph = "info", onClick = { open(YouPage.About) })
     }
-}
-
-private fun reminderSummary(user: UserEntity): String {
-    val time = ReminderScheduler.timeFor(user.reminderPeriod, user.reminderTime) ?: return "Off"
-    return "Daily at " + time.format(DateTimeFormatter.ofPattern("h:mm a"))
 }
 
 // ---- Look ---------------------------------------------------------------
@@ -245,65 +243,9 @@ private fun LookPage(viewModel: ProfileViewModel, user: UserEntity) {
     )
     }
 }
-// ---- Reminders ----------------------------------------------------------
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun RemindersPage(viewModel: ProfileViewModel, user: UserEntity) {
-    val palette = Lately.palette
-    val context = LocalContext.current
-    var pickingTime by rememberSaveable { mutableStateOf(false) }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-
-    fun choose(period: String, time: String = user.reminderTime) {
-        viewModel.setReminder(context, user, period, time)
-        if (period != "NONE" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(
-            "One gentle nudge a day. You can skip it any time.",
-            style = MaterialTheme.typography.bodyLarge, color = palette.inkSoft
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Off" to "NONE", "Morning" to "MORNING", "Afternoon" to "AFTERNOON", "Evening" to "EVENING").forEach { (label, value) ->
-                ChoicePill(label, user.reminderPeriod == value, { choose(value) })
-            }
-            ChoicePill(
-                if (user.reminderPeriod == "CUSTOM") reminderSummary(user).removePrefix("Daily at ") else "Pick a time",
-                user.reminderPeriod == "CUSTOM",
-                { pickingTime = true }
-            )
-        }
-        SettingRow(
-            title = "Private notifications",
-            subtitle = "The reminder says nothing about what Lately is for",
-            glyph = "shield",
-            trailing = {
-                LatelySwitch(user.privateNotifications, { viewModel.setPrivateNotifications(context, user, it) }, "Private notifications")
-            }
-        )
-    }
-
-    if (pickingTime) {
-        TimeDialog(
-            initial = ReminderScheduler.timeFor("CUSTOM", user.reminderTime) ?: LocalTime.of(20, 30),
-            onDismiss = { pickingTime = false },
-            onConfirm = { t ->
-                pickingTime = false
-                choose("CUSTOM", t.format(DateTimeFormatter.ofPattern("HH:mm")))
-            }
-        )
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimeDialog(initial: LocalTime, onDismiss: () -> Unit, onConfirm: (LocalTime) -> Unit) {
+fun TimeDialog(initial: LocalTime, onDismiss: () -> Unit, onConfirm: (LocalTime) -> Unit) {
     val palette = Lately.palette
     val context = LocalContext.current
     val state = rememberTimePickerState(initial.hour, initial.minute, DateFormat.is24HourFormat(context))

@@ -1,6 +1,7 @@
 package com.lately.app
 
 import android.app.Application
+import kotlinx.coroutines.launch
 import com.lately.app.data.local.LatelyDatabase
 import com.lately.app.data.repository.LatelyRepository
 
@@ -22,5 +23,17 @@ class LatelyApplication : Application() {
         prefs = com.lately.app.data.AppPrefs(this)
         database = LatelyDatabase.getInstance(this)
         repository = LatelyRepository(database)
+        // Older versions used WorkManager for the single daily reminder; alarms replace it.
+        androidx.work.WorkManager.getInstance(this).cancelUniqueWork("lately_daily_reminder_work")
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            val store = com.lately.app.reminder.ReminderStore(prefs)
+            if (store.all().isEmpty() && !prefs.bool("remMigrated", false)) {
+                val user = database.userDao().getUser()
+                val time = user?.let { com.lately.app.reminder.ReminderScheduler.timeFor(it.reminderPeriod, it.reminderTime) }
+                if (time != null) store.upsert(com.lately.app.reminder.Reminder(id = "main", label = "Daily check-in", time = time))
+                prefs.set("remMigrated", true)
+            }
+            com.lately.app.reminder.ReminderAlarms.rescheduleAll(this@LatelyApplication)
+        }
     }
 }
