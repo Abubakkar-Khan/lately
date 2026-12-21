@@ -261,6 +261,21 @@ private fun DrawScope.drawGlyph(key: String, color: Color, w: Float) {
             moveTo(6.5f, 11f); lineTo(17.5f, 11f); lineTo(17.5f, 19.5f); lineTo(6.5f, 19.5f); close()
             moveTo(8.8f, 11f); lineTo(8.8f, 8f); cubicTo(8.8f, 3.6f, 15.2f, 3.6f, 15.2f, 8f); lineTo(15.2f, 11f)
         }, color, style = stroke)
+        "sound", "mute" -> {
+            drawPath(Path().apply {
+                moveTo(4f, 9.5f); lineTo(8f, 9.5f); lineTo(12.5f, 5.5f); lineTo(12.5f, 18.5f); lineTo(8f, 14.5f); lineTo(4f, 14.5f); close()
+            }, color, style = stroke)
+            if (key == "sound") {
+                drawPath(Path().apply {
+                    moveTo(15.5f, 9f); quadraticBezierTo(17.6f, 12f, 15.5f, 15f)
+                    moveTo(18.2f, 6.6f); quadraticBezierTo(21.8f, 12f, 18.2f, 17.4f)
+                }, color, style = stroke)
+            } else {
+                drawPath(Path().apply {
+                    moveTo(16f, 9.5f); lineTo(21f, 14.5f); moveTo(21f, 9.5f); lineTo(16f, 14.5f)
+                }, color, style = stroke)
+            }
+        }
         "textsize" -> {
             drawPath(Path().apply {
                 moveTo(3f, 19f); lineTo(8f, 6f); lineTo(13f, 19f)

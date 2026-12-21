@@ -216,7 +216,7 @@ A notification has "Check in" and "Snooze" buttons. Four voices (Cheerful, Calm,
 * **Motion tokens** live in `ui/theme/Motion.kt`: slow-out entrances, quicker slow-in exits, a soft spring for sizes and positions, a jelly spring for presses and levels, a gentle "fill" spring for petals. Reveals stagger at most four items.
 * **Principles used on Blossom:** squash and stretch (poke, hop), anticipation (the dip before the hop), follow-through (levels settle), overlapping action (petals sway out of phase), arcs (petals unfurl on a rotation), slow in and out, secondary action (ears, blinks, drifting eyes).
 * **Sky scene.** Colors by time of day (dawn, day, dusk, night) pulled toward the page color so it stays soft in every theme; a small sun or moon, clouds, and weather by mood: rain when sad or tired, twinkles when happy, wind when tense, stars at night. It sits at the top and is never behind Blossom.
-* **Sound.** Only the optional reminder tones. Haptics are optional and off by default.
+* **Sound.** Optional reminder tones and short game effects, all generated tones in `res/raw`. Games have their own sound switch. Haptics are optional and off by default.
 
 ## 14. Accessibility
 
@@ -291,6 +291,21 @@ They use PlantUML's built-in layout, so Graphviz is not needed.
 * **Spin removed.** The old Spin button is gone.
 
 Small cosmetic settings live in `AppPrefs` (SharedPreferences), not Room, so no database migration was needed.
+## Dew, quests, the shop and play
+
+The game layer is gentle on purpose. Nothing is taken away, a missed day is forgiven once a week, and every part can be switched off.
+
+* **XP and levels.** XP comes from what you already do: a check-in (20, plus 5 for a mood, 5 for a note, 3 per area), a finished journal entry (15), keepsakes (30) and claimed quests. Each level has a title (Seed, Sprout, Bud, Little bloom and on).
+* **Streak.** Days in a row with a check-in. One missed day in any week is forgiven.
+* **Quests.** Three a day: "Say hello" plus two that change daily. Claim them for Dew.
+* **Dew.** XP minus what you have spent, with its own coin. The balance shows on Today and in the shop.
+* **Shop.** Premium shapes, fills, hats, petal colors, themes, styles, fonts and Mochi cost Dew. Buying shows the price, your balance and what is left, then a celebration. "Unlock everything" opens all of it.
+* **Little things** (once a day each): a daily gift (5 to 15 Dew), petting Blossom for two seconds (5), one good thing saved to the journal (8), popping eight bubbles (6).
+* **Play** (Dew once a day each, unlimited for fun). Every game has sound effects (a switch in its top bar, on by default), particle bursts and squash-and-stretch motion. No lives, no failing, no rushing timers:
+  * **Petal catch.** Slide a smiling bowl under 20 fluttering petals over drifting clouds and hills. Catches burst into sparkles, the bowl squashes and grins, and the sound climbs in pitch with your combo. Golden petals are worth three, glow and shake the screen. 2 Dew plus 1 per 3 points, up to 10.
+  * **Mood memory.** Match six pairs of mood faces. Cards drop in with a bounce, flip with a click, shake on a miss and burst into sparkles on a match. A streak raises the chime pitch. 10 Dew for 8 or fewer tries, down to 4.
+  * **Zen garden.** A sand garden with stones and ripples. Tap to plant a daisy, tulip or bloom that springs up and sways; drag to rake three-tine grooves. Butterflies join as it fills, and dust drifts on the air. Undo, Surprise and Clear. Five flowers earn 6 Dew.
+
 ## 18. Credits
 
 * Made by **Abubakkar Khan**, **Areeb Khan** and **Abdul Wasay**.
