@@ -95,8 +95,12 @@ class ReminderReceiver : BroadcastReceiver() {
                 val pending = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
-                        val doneToday = store.skipWhenDone && app.repository.getTodayCheckIn() != null
-                        if (!doneToday && !store.isQuiet(java.time.LocalTime.now())) notifyNow(app, store, reminder)
+                        // A loud alarm is deliberate, so it ignores quiet hours and "already checked in".
+                        val isAlarm = reminder.style == ReminderStyle.ALARM
+                        val doneToday = reminder.kind == ReminderKind.CHECKIN && !isAlarm && store.skipWhenDone &&
+                            app.repository.getTodayCheckIn() != null
+                        val quiet = !isAlarm && store.isQuiet(java.time.LocalTime.now())
+                        if (!doneToday && !quiet) notifyNow(app, store, reminder)
                     } finally {
                         pending.finish()
                     }
@@ -108,19 +112,42 @@ class ReminderReceiver : BroadcastReceiver() {
         }
     }
 
+    /** Shows the reminder the way it was set up: a notification, a full-screen takeover, or a loud alarm. */
     fun notifyNow(context: Context, store: ReminderStore, r: Reminder) {
+        val full = r.style != ReminderStyle.NOTIFICATION
+        val loud = r.style == ReminderStyle.ALARM
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
 
         val sound = store.sound
-        val channelId = "lately_rem_${sound.name.lowercase()}"
+        val channelId = when {
+            loud -> "lately_alarm"
+            full -> "lately_full_${sound.name.lowercase()}"
+            else -> "lately_rem_${sound.name.lowercase()}"
+        }
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        createChannel(context, manager, channelId, sound)
+        createChannel(context, manager, channelId, sound, full, loud)
+
+        val lines = store.voice.lines
+        val (title, body) = when {
+            r.kind == ReminderKind.WELLBEING -> r.label.ifBlank { "Take a moment" } to r.message.ifBlank { "Pause for a breath." }
+            store.private && !full -> "Lately" to "Something is waiting for you."
+            else -> lines[(java.time.LocalDate.now().dayOfYear + r.id.hashCode().and(0xFF) + java.time.LocalTime.now().hour).mod(lines.size)]
+        }
+        val eyesClosed = r.kind == ReminderKind.WELLBEING && r.label.contains("eyes", ignoreCase = true)
 
         val open = PendingIntent.getActivity(
             context, 0,
             Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val fullIntent = PendingIntent.getActivity(
+            context, r.id.hashCode() + 7, AlarmActivity.intent(context, r.id, title, body, loud, eyesClosed),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val stopIntent = PendingIntent.getActivity(
+            context, r.id.hashCode() + 9, AlarmActivity.intent(context, r.id, title, body, loud, eyesClosed).putExtra(AlarmActivity.EXTRA_STOP, true),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val snoozeIntent = PendingIntent.getBroadcast(
@@ -131,31 +158,53 @@ class ReminderReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val lines = store.voice.lines
-        val (title, body) = if (store.private) "Lately" to "Something is waiting for you."
-        else lines[(java.time.LocalDate.now().dayOfYear + r.id.hashCode().and(0xFF) + java.time.LocalTime.now().hour).mod(lines.size)]
-
-        val notification = NotificationCompat.Builder(context, channelId)
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_lately)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setAutoCancel(true)
-            .setContentIntent(open)
-            .addAction(0, "Check in", open)
+            .setVisibility(if (store.private && !full) NotificationCompat.VISIBILITY_SECRET else NotificationCompat.VISIBILITY_PUBLIC)
             .addAction(0, "Snooze ${store.snoozeMinutes} min", snoozeIntent)
-            .setVisibility(if (store.private) NotificationCompat.VISIBILITY_SECRET else NotificationCompat.VISIBILITY_PRIVATE)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .build()
-        manager.notify(r.id.hashCode(), notification)
+        if (full) {
+            builder
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setFullScreenIntent(fullIntent, true)
+                .setContentIntent(fullIntent)
+                .setAutoCancel(!loud)
+                .setOngoing(loud)
+                .setTimeoutAfter(10 * 60 * 1000L)
+                .addAction(0, if (loud) "Stop" else "Open", if (loud) stopIntent else fullIntent)
+        } else {
+            builder
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+                .setContentIntent(open)
+                .addAction(0, "Check in", open)
+        }
+        manager.notify(r.id.hashCode(), builder.build())
     }
 
-    private fun createChannel(context: Context, manager: NotificationManager, id: String, sound: ReminderSound) {
+    private fun createChannel(context: Context, manager: NotificationManager, id: String, sound: ReminderSound, full: Boolean, loud: Boolean) {
         if (manager.getNotificationChannel(id) != null) return
-        val importance = if (sound == ReminderSound.SILENT) NotificationManager.IMPORTANCE_LOW else NotificationManager.IMPORTANCE_DEFAULT
-        val channel = NotificationChannel(id, "Reminders: ${sound.label}", importance).apply {
-            description = "Gentle prompts to pause and check in"
+        val importance = when {
+            full -> NotificationManager.IMPORTANCE_HIGH
+            sound == ReminderSound.SILENT -> NotificationManager.IMPORTANCE_LOW
+            else -> NotificationManager.IMPORTANCE_DEFAULT
+        }
+        val name = when { loud -> "Loud alarms"; full -> "Full-screen reminders: ${sound.label}"; else -> "Reminders: ${sound.label}" }
+        val channel = NotificationChannel(id, name, importance).apply {
+            description = if (full) "Reminders that take over the screen" else "Gentle prompts to pause and check in"
+            if (full) lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             when {
+                loud -> {
+                    setSound(
+                        Uri.parse("android.resource://${context.packageName}/${com.lately.app.R.raw.alarm_loud}"),
+                        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+                    )
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 700, 350, 700, 350, 700)
+                }
                 sound == ReminderSound.SILENT -> setSound(null, null)
                 sound.raw != null -> setSound(
                     Uri.parse("android.resource://${context.packageName}/${sound.raw}"),

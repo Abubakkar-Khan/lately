@@ -199,7 +199,7 @@ All profile settings live on the `users` row and are saved by one function. Smal
 
 Reminders are alarms, not background jobs. Each enabled reminder gets one `AlarmManager` alarm for its next time, and every time one fires the next is set. A reminder can be daily at a time, or every N hours between two times, on the days you choose. Exact alarms are used when the phone allows them, otherwise the system may deliver a few minutes late (the page offers a shortcut to allow exact times). Alarms are set again after a reboot, a time change or an update.
 
-A notification has "Check in" and "Snooze" buttons. Four voices (Cheerful, Calm, Sassy, Poetic) write the text, and four generated tones plus the phone default or silence are the sounds. Quiet hours skip reminders, and "skip if I already checked in" skips a day that is done. **Private notifications** say only "Lately / Something is waiting for you" and hide their content on the lock screen. Start over cancels every reminder.
+A notification has "Check in" and "Snooze" buttons. Four voices (Cheerful, Calm, Sassy, Poetic) write the text, and four generated tones plus the phone default or silence are the sounds. Quiet hours skip reminders, and "skip if I already checked in" skips a day that is done. **Wellbeing breaks** are reminders with your own words (Close your eyes, Breathe, Drink water, Stretch, Look away, Posture check, Gratitude, Short walk, or anything you write). Each reminder, check-in or wellbeing, has a style: a **notification**, a **full-screen** takeover (Blossom in the middle of the whole screen over the lock screen, with Snooze and "I'm done"), or a **loud alarm** (full screen, the alarm volume pushed to maximum, a repeating beep pattern and vibration until you press a button; it stops itself after five minutes and ignores quiet hours). Full-screen reminders use a full-screen notification intent; on Android 14 and later the page offers a shortcut if the permission is off. Previews of both are on the Reminders page. **Private notifications** say only "Lately / Something is waiting for you" and hide their content on the lock screen. Start over cancels every reminder.
 
 ## 12. Privacy and your data
 
@@ -285,7 +285,8 @@ They use PlantUML's built-in layout, so Graphviz is not needed.
 * **Little things.** Four tiny daily activities on Today that earn Dew: a daily gift, petting Blossom, one good thing (saved to the journal) and a bubble-pop game.
 * **Dew coin.** Dew has its own coin (a gold coin with a drop cut out). Your balance shows on Today and in the shop, and buying opens a dialog with the price, your balance before and after, and a small celebration.
 * **Motion intensity.** Calm, Normal or Extra poppy, in Accessibility.
-* **App icon.** A six-petal flower with a smiling center on a transparent background, with a themed monochrome version.
+* **App icon.** The mascot: seven colored petals around a smiling face, on a transparent background, with a themed monochrome version.
+* **Full-screen reminders and loud alarms.** Wellbeing breaks with your own words, shown over the whole phone with Blossom in the middle.
 * **Mini-games.** Petal catch, Mood memory and Zen garden (see below).
 * **Liquid glass.** A frosted-glass button and card style with a drifting glow behind the pages.
 * **Spin removed.** The old Spin button is gone.

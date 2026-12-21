@@ -7,6 +7,30 @@ import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.LocalTime
 
+/** What a reminder is for. A check-in nudge uses Blossom's voice; a wellbeing break shows your own words. */
+enum class ReminderKind { CHECKIN, WELLBEING }
+
+/** How a reminder shows up. A loud alarm rings at full volume until you stop it, even in silent mode. */
+enum class ReminderStyle(val label: String, val hint: String) {
+    NOTIFICATION("Notification", "A normal notification"),
+    FULLSCREEN("Full screen", "Takes over the screen with Blossom, even when locked"),
+    ALARM("Loud alarm", "Full screen, very loud, vibrates until you stop it")
+}
+
+/** A ready-made wellbeing break: the name, the words shown, and the tone of Blossom's face. */
+data class WellbeingTemplate(val label: String, val message: String, val eyesClosed: Boolean = false)
+
+val WellbeingTemplates = listOf(
+    WellbeingTemplate("Close your eyes", "Close your eyes for twenty seconds. Let your face soften.", eyesClosed = true),
+    WellbeingTemplate("Breathe", "Breathe in for four, hold for four, out for six. Three times."),
+    WellbeingTemplate("Drink water", "A glass of water, slowly. Your body will thank you."),
+    WellbeingTemplate("Stretch", "Stand up, roll your shoulders, reach for the ceiling."),
+    WellbeingTemplate("Look away", "Look at something far away for twenty seconds. Rest your eyes."),
+    WellbeingTemplate("Posture check", "Drop your shoulders, unclench your jaw, sit tall."),
+    WellbeingTemplate("Gratitude", "Name one thing that went okay today."),
+    WellbeingTemplate("Short walk", "Walk for five minutes. No phone, just air.")
+)
+
 /**
  * One reminder. [everyHours] 0 means once a day at [time]; a number means "every N hours from
  * [time] until [until]". [days] are ISO day numbers, 1 Monday to 7 Sunday.
@@ -18,7 +42,10 @@ data class Reminder(
     val days: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7),
     val everyHours: Int = 0,
     val until: LocalTime = LocalTime.of(21, 0),
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    val kind: ReminderKind = ReminderKind.CHECKIN,
+    val message: String = "",
+    val style: ReminderStyle = ReminderStyle.NOTIFICATION
 ) {
     /** Next moment this reminder should fire after [from], or null if it never will. */
     fun nextFire(from: LocalDateTime): LocalDateTime? {
@@ -44,7 +71,8 @@ data class Reminder(
 
     fun encode(): String = listOf(
         id, label.replace('|', ' ').replace('\n', ' '), time.toString(),
-        days.sorted().joinToString(""), everyHours, until.toString(), enabled
+        days.sorted().joinToString(""), everyHours, until.toString(), enabled,
+        kind.name, message.replace('|', ' ').replace('\n', ' '), style.name
     ).joinToString("|")
 
     companion object {
@@ -53,7 +81,11 @@ data class Reminder(
             Reminder(
                 id = p[0], label = p[1], time = LocalTime.parse(p[2]),
                 days = p[3].mapNotNull { it.digitToIntOrNull() }.toSet(),
-                everyHours = p[4].toInt(), until = LocalTime.parse(p[5]), enabled = p[6].toBoolean()
+                everyHours = p[4].toInt(), until = LocalTime.parse(p[5]), enabled = p[6].toBoolean(),
+                // Older saved reminders have no kind, message or style: they stay check-in notifications.
+                kind = p.getOrNull(7)?.let { k -> ReminderKind.entries.firstOrNull { it.name == k } } ?: ReminderKind.CHECKIN,
+                message = p.getOrNull(8).orEmpty(),
+                style = p.getOrNull(9)?.let { s -> ReminderStyle.entries.firstOrNull { it.name == s } } ?: ReminderStyle.NOTIFICATION
             )
         }.getOrNull()
     }

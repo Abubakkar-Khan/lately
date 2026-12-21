@@ -45,6 +45,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import com.lately.app.data.model.UserEntity
 import com.lately.app.reminder.Reminder
+import com.lately.app.reminder.AlarmActivity
+import com.lately.app.reminder.ReminderKind
+import com.lately.app.reminder.ReminderStyle
+import com.lately.app.reminder.WellbeingTemplates
 import com.lately.app.reminder.ReminderAlarms
 import com.lately.app.reminder.ReminderReceiver
 import com.lately.app.reminder.ReminderSound
@@ -145,6 +149,21 @@ fun RemindersScreen(user: UserEntity, onPrivate: (Boolean) -> Unit) {
                 save(Reminder(UUID.randomUUID().toString(), "Every 2 hours", LocalTime.of(9, 0), everyHours = 2, until = LocalTime.of(21, 0)))
             })
         }
+        Text("Wellbeing breaks", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Short pauses with your own words. Pick how loudly they arrive: a notification, the whole screen, or a loud alarm.",
+            style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            WellbeingTemplates.forEach { w ->
+                ChoicePill(w.label, false, {
+                    editing = Reminder(
+                        UUID.randomUUID().toString(), w.label, LocalTime.now().plusHours(1).withMinute(0).withSecond(0).withNano(0),
+                        kind = ReminderKind.WELLBEING, message = w.message, style = ReminderStyle.FULLSCREEN
+                    )
+                })
+            }
+        }
         LatelyButton(
             "Make a reminder", onClick = { editing = Reminder(UUID.randomUUID().toString(), "", LocalTime.of(20, 0), enabled = true) },
             glyph = "plus", modifier = Modifier.fillMaxWidth()
@@ -216,6 +235,33 @@ fun RemindersScreen(user: UserEntity, onPrivate: (Boolean) -> Unit) {
                 }
             )
         }
+        if (Build.VERSION.SDK_INT >= 34 &&
+            !(context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).canUseFullScreenIntent()
+        ) {
+            SettingRow(
+                "Allow full-screen reminders",
+                subtitle = "Without this, full-screen reminders and loud alarms only show as a notification on a locked phone",
+                glyph = "bell",
+                onClick = {
+                    context.startActivity(
+                        Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${context.packageName}"))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            )
+        }
+        LatelyButton(
+            "Preview full screen", onClick = {
+                context.startActivity(AlarmActivity.intent(context, "preview", "Close your eyes", "Close your eyes for twenty seconds. Let your face soften.", loud = false, eyesClosed = true))
+            },
+            style = ButtonStyle.Soft, glyph = "heart", modifier = Modifier.fillMaxWidth()
+        )
+        LatelyButton(
+            "Preview loud alarm", onClick = {
+                context.startActivity(AlarmActivity.intent(context, "preview", "Time to get up", "This is how a loud alarm looks. It rings until you press a button.", loud = true, eyesClosed = false))
+            },
+            style = ButtonStyle.Soft, glyph = "pulse", modifier = Modifier.fillMaxWidth()
+        )
         LatelyButton(
             "Send me a test", onClick = {
                 askNotifications()
@@ -244,8 +290,8 @@ fun RemindersScreen(user: UserEntity, onPrivate: (Boolean) -> Unit) {
 private fun ReminderCard(r: Reminder, onToggle: (Boolean) -> Unit, onEdit: () -> Unit) {
     SettingRow(
         title = r.label.ifBlank { "Reminder" },
-        subtitle = reminderLine(r),
-        glyph = if (r.everyHours > 0) "pulse" else "bell",
+        subtitle = reminderLine(r) + if (r.style != ReminderStyle.NOTIFICATION) ", " + r.style.label.lowercase() else "",
+        glyph = if (r.style == ReminderStyle.ALARM) "bell" else if (r.kind == ReminderKind.WELLBEING) "heart" else if (r.everyHours > 0) "pulse" else "bell",
         onClick = onEdit,
         trailing = { LatelySwitch(r.enabled, onToggle, "${r.label} on or off") }
     )
@@ -266,6 +312,9 @@ private fun ReminderEditor(
     var until by remember { mutableStateOf(initial.until) }
     var every by remember { mutableStateOf(initial.everyHours) }
     var days by remember { mutableStateOf(initial.days) }
+    var kind by remember { mutableStateOf(initial.kind) }
+    var message by remember { mutableStateOf(initial.message) }
+    var style by remember { mutableStateOf(initial.style) }
     var picking by remember { mutableStateOf<String?>(null) }
 
     Dialog(onDismissRequest = onDismiss) {
@@ -279,6 +328,21 @@ private fun ReminderEditor(
         ) {
             Text(if (isNew) "New reminder" else "Edit reminder", style = MaterialTheme.typography.headlineSmall)
             LatelyTextField(value = label, onValueChange = { label = it.take(24) }, placeholder = "Name it, like Morning hello")
+
+            Text("What for", style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoicePill("Check-in nudge", kind == ReminderKind.CHECKIN, { kind = ReminderKind.CHECKIN })
+                ChoicePill("Wellbeing break", kind == ReminderKind.WELLBEING, { kind = ReminderKind.WELLBEING })
+            }
+            if (kind == ReminderKind.WELLBEING) {
+                LatelyTextField(value = message, onValueChange = { message = it.take(120) }, placeholder = "Your words, like: Close your eyes for 20 seconds")
+            }
+
+            Text("How it arrives", style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ReminderStyle.entries.forEach { ChoicePill(it.label, style == it, { style = it }) }
+            }
+            Text(style.hint, style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft)
 
             Text("How often", style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -315,7 +379,7 @@ private fun ReminderEditor(
 
             LatelyButton(
                 "Save", onClick = {
-                    onSave(initial.copy(label = label.trim().ifEmpty { "Reminder" }, time = time, until = until, everyHours = every, days = days, enabled = true))
+                    onSave(initial.copy(label = label.trim().ifEmpty { "Reminder" }, time = time, until = until, everyHours = every, days = days, enabled = true, kind = kind, message = message.trim(), style = style))
                 },
                 enabled = days.isNotEmpty() && (every == 0 || !until.isBefore(time)),
                 modifier = Modifier.fillMaxWidth()

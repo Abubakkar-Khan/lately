@@ -41,4 +41,16 @@ class ReminderTest {
         val r = Reminder("id1", "Morning hello", LocalTime.of(7, 45), setOf(1, 3, 5), 2, LocalTime.of(19, 0), false)
         assertEquals(r, Reminder.decode(r.encode()))
     }
+
+    @Test fun wellbeingAlarmRoundTrip() {
+        val r = Reminder("w1", "Close your eyes", LocalTime.of(15, 0), kind = ReminderKind.WELLBEING, message = "Rest, now.", style = ReminderStyle.ALARM)
+        assertEquals(r, Reminder.decode(r.encode()))
+    }
+
+    @Test fun oldSavedRemindersStillLoad() {
+        val old = "main|Daily check-in|20:30|1234567|0|21:00|true"
+        val r = Reminder.decode(old)!!
+        assertEquals(ReminderKind.CHECKIN, r.kind)
+        assertEquals(ReminderStyle.NOTIFICATION, r.style)
+    }
 }
