@@ -23,7 +23,7 @@ import kotlin.random.Random
 enum class Sfx(val res: Int) {
     POP(R.raw.sfx_pop), CATCH(R.raw.sfx_catch), GOLDEN(R.raw.sfx_golden), FLIP(R.raw.sfx_flip),
     MATCH(R.raw.sfx_match), MISS(R.raw.sfx_miss), PLANT(R.raw.sfx_plant), RAKE(R.raw.sfx_rake),
-    WIN(R.raw.sfx_win), COIN(R.raw.sfx_coin)
+    WIN(R.raw.sfx_win), COIN(R.raw.sfx_coin), NOTE(R.raw.sfx_note)
 }
 
 const val GAME_SOUND_KEY = "gameSound"

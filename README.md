@@ -287,7 +287,7 @@ They use PlantUML's built-in layout, so Graphviz is not needed.
 * **Motion intensity.** Calm, Normal or Extra poppy, in Accessibility.
 * **App icon.** The mascot: seven colored petals around a smiling face, on a transparent background, with a themed monochrome version.
 * **Full-screen reminders and loud alarms.** Wellbeing breaks with your own words, shown over the whole phone with Blossom in the middle.
-* **Mini-games.** Petal catch, Mood memory and Zen garden (see below).
+* **Mini-games.** Petal catch, Mood memory and Zen doodle (see below).
 * **Liquid glass.** A frosted-glass button and card style with a drifting glow behind the pages.
 * **Spin removed.** The old Spin button is gone.
 
@@ -305,7 +305,7 @@ The game layer is gentle on purpose. Nothing is taken away, a missed day is forg
 * **Play** (Dew once a day each, unlimited for fun). Every game has sound effects (a switch in its top bar, on by default), particle bursts and squash-and-stretch motion. No lives, no failing, no rushing timers:
   * **Petal catch.** Slide a smiling bowl under 20 fluttering petals over drifting clouds and hills. Catches burst into sparkles, the bowl squashes and grins, and the sound climbs in pitch with your combo. Golden petals are worth three, glow and shake the screen. 2 Dew plus 1 per 3 points, up to 10.
   * **Mood memory.** Match six pairs of mood faces. Cards drop in with a bounce, flip with a click, shake on a miss and burst into sparkles on a match. A streak raises the chime pitch. 10 Dew for 8 or fewer tries, down to 4.
-  * **Zen garden.** A sand garden with stones and ripples. Tap to plant a daisy, tulip or bloom that springs up and sways; drag to rake three-tine grooves. Butterflies join as it fills, and dust drifts on the air. Undo, Surprise and Clear. Five flowers earn 6 Dew.
+  * **Zen doodle.** A doodle pad. Eight brushes (pen, marker, neon, rainbow, sparkle, sand rake, stamps, eraser), mirror and 4, 6 or 8-way mandala symmetry, five papers (paper, sand, night, dots, sunset), the ten mood colors plus any color from the wheel, four sizes, undo and redo. Every stroke plays a soft note from a pentatonic scale based on where you draw, so it sounds like a quiet instrument. A daily prompt ("Draw how today feels") gives you something to draw. Save to Photos (Android 10 and later) or share the picture. Ten marks earn 6 Dew.
 
 ## 18. Credits
 
