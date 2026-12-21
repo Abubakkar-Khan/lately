@@ -144,7 +144,7 @@ private fun LittleDialog(onClose: () -> Unit, content: @Composable () -> Unit) {
 
 /** Reward line that pops in: coin, "+N", and a short cheer. */
 @Composable
-private fun RewardPop(amount: Int, cheer: String) {
+internal fun RewardPop(amount: Int, cheer: String) {
     val motion = rememberMotionEnabled()
     val pop = remember { Animatable(if (motion) 0f else 1f) }
     LaunchedEffect(Unit) { if (motion) pop.animateTo(1f, Motion.jelly()) }
@@ -158,7 +158,7 @@ private fun RewardPop(amount: Int, cheer: String) {
     }
 }
 
-private fun cheerTones(palette: com.lately.app.ui.theme.LatelyPalette) =
+internal fun cheerTones(palette: com.lately.app.ui.theme.LatelyPalette) =
     listOf("#FFCB45", "#F28BA8", "#8FDCBF", "#8EC5FF", "#B79CF2").map { palette.tone(parseHexColor(it)) }
 
 @Composable

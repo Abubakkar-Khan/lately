@@ -249,6 +249,8 @@ fun TodayScreen(
                 Spacer(Modifier.height(16.dp))
                 LittleThingsCard(game, Modifier.reveal(3))
                 Spacer(Modifier.height(16.dp))
+                PlayCard(game, Modifier.reveal(3))
+                Spacer(Modifier.height(16.dp))
             }
 
             LatelyCard(Modifier.reveal(4), onClick = onOpenLately) {

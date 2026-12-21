@@ -6,7 +6,7 @@ Lately is a private Android app for noticing how you feel and where your time an
 
 Made by **Abubakkar Khan**, **Areeb Khan** and **Abdul Wasay**.
 
-Built with Kotlin, Jetpack Compose, Room and WorkManager.
+Built with Kotlin, Jetpack Compose and Room. Reminders use AlarmManager.
 
 ## Table of contents
 
@@ -28,6 +28,8 @@ Built with Kotlin, Jetpack Compose, Room and WorkManager.
 16. [Build, test and diagrams](#16-build-test-and-diagrams)
 17. [Status and known limits](#17-status-and-known-limits)
 18. [Credits](#18-credits)
+19. [What's new in 2.0](#whats-new-in-20)
+20. [Dew, quests, the shop and play](#dew-quests-the-shop-and-play)
 
 ---
 
@@ -35,12 +37,12 @@ Built with Kotlin, Jetpack Compose, Room and WorkManager.
 
 | Area | What it does |
 |---|---|
-| **Today** | A calm sky scene that follows the time of day and your mood. Blossom, a short warm line from Blossom, one button to check in and your week at a glance. |
+| **Today** | A calm sky scene (it can be switched off), Blossom with a warm line, one button to check in, your Dew balance, your level and three daily quests, four little daily activities, three mini-games, and your week at a glance. |
 | **Check in** | Pick one of 10 moods with a strength (Gentle, Medium, Strong) and optional context. A mood alone is a complete check-in. Optionally drag a petal per life area to fill it (1 to 5), then add a note. |
 | **Lately** | Week, Month, Year or Custom ranges, mood summary, per-area charts with gentle comparisons, your own aims per area, notes, a mood-calendar teaser and **keepsakes**. |
 | **Mood calendar** | Every day as a little face. Month view with a day sheet, and a Year view with 12 mini months. |
 | **Journal** | Write with or without a prompt (prompts adapt to your mood). Drafts autosave as you type. |
-| **You** | Look and Blossom (9 themes, 8 accents, face, petals, extras), reminders, your areas, privacy and data, accessibility, about. |
+| **You** | Look and Blossom (21 themes plus Auto and your own, a color wheel, petal colors, shapes, fills, hats, two characters, five button styles, five fonts), the Blossom shop, check-in questions, reminders, your areas, privacy and data (export, backup, restore), accessibility and about. |
 | **Blossom** | Mirrors your mood. It blinks, yawns, twitches its ears, looks where you tap, purrs when held, sleeps late at night, stretches when you pull the page down, gets dizzy if you shake the phone. |
 
 Swipe left and right between **Today, Lately, Journal and You**, or tap the bar. The round **+** starts a check-in or a journal entry.
@@ -64,7 +66,7 @@ The app has four layers. UI never talks to the database directly; it goes throug
 | UI | `ui/*` | Compose screens, the flower, themes, motion |
 | ViewModels | `ui/*/…ViewModel.kt` | Turn flows from the repository into screen state; hold no Android views |
 | Domain | `domain/` | `Insights`, `Mood`, `BlossomSays`, `Milestones`, `NameValidator`, area presets |
-| Data | `data/`, `reminder/` | Room entities and DAOs, `LatelyRepository`, WorkManager reminder |
+| Data | `data/`, `reminder/` | Room entities and DAOs, `LatelyRepository`, alarm-based reminders |
 
 State flows one way: Room emits `Flow`s, the repository exposes them, ViewModels combine them with `stateIn(WhileSubscribed)`, screens `collectAsState`. Writes are `suspend` functions on the repository.
 
@@ -174,24 +176,30 @@ A check-in is one transaction (`replaceCheckIn`): the old day, if any, is delete
 
 ## 10. Settings and customization
 
-All settings live on the `users` row and are saved by one function:
+All profile settings live on the `users` row and are saved by one function. Small cosmetic settings (sky, styles, fonts, custom colors, reminders, unlocks, questions) live in `AppPrefs`, a SharedPreferences store that Compose can observe, so adding one never needs a database migration.
 
 ![Settings save](docs/diagrams/settings-save.png)
 
-> Earlier, each tap in Look and Blossom fired several writes at once, and each read the old row before writing, so changes could overwrite each other. Now a whole look is one write, and `updateUser` runs behind a `Mutex`. The Look page also shows a change on the tap itself and keeps its own state while editing.
+> Earlier, each tap in Look and Blossom fired several writes at once, and each read the old row before writing, so changes could overwrite each other. Now a whole look is one write, and `updateUser` runs behind a `Mutex`.
 
 | Page | Contents |
 |---|---|
-| Look and Blossom | Live preview, face, eyes, face color, petal shape and fill, extras, **9 themes** (Black, Dusk, Ocean, Forest, Berry, Light, Sand, Sky, Mint) and **8 accent colors** |
-| Reminders | Off, Morning, Afternoon, Evening or an exact time, plus private notifications |
-| Your areas | Add (name, drawn icon, auto color) or remove; up to 10 |
-| Privacy and data | Export as JSON, clear check-ins, clear journal, start over |
-| Accessibility | Text size, reduce motion, haptics |
-| About | Version, credits, a short "not a medical tool" note |
+| Look and Blossom | Live preview, character (Cat, Flower, Mochi), eyes, face color (including any color), petal shape, fill and colors (including one-color shades), hats, **21 themes** plus Auto and your own, accent colors (including any color), button style (Flat, Chunky, Outline, Soft depth, Liquid glass), font, and a switch for the sky |
+| Blossom shop | Dew balance, every locked item with its price, buy dialog, "Show levels and Dew" and "Unlock everything" switches |
+| Check-in questions | Turn Blossom's questions on or off and add your own |
+| Reminders | Many reminders (daily or every N hours, on chosen days), voices, sounds, snooze, quiet hours, skip if already checked in, private notifications |
+| Your areas | Add (name, icon, color from the wheel), change an area's color, or remove; up to 10 |
+| Privacy and data | Export as JSON, back up everything, restore from a backup, clear check-ins, clear journal, start over |
+| Accessibility | Text size, motion (Calm, Normal, Extra poppy), reduce motion, haptics |
+| About | Version, who made it, a short "not a medical tool" note |
+
+**Colors are never duplicated.** Areas, custom themes, accents and mood colors are checked against each other with a color-distance rule (`ColorRules`). A color that is too close to another is blocked, and the dialog says why. Custom themes must also have readable text and a visible accent, and petals are nudged lighter or darker so they never sink into the background.
 
 ## 11. Reminders
 
-`ReminderScheduler` schedules one daily `PeriodicWorkRequest` with an initial delay to the chosen time. Presets are 8:30, 13:30 and 20:30, or any time you pick. If notifications are not allowed the worker skips quietly. With **private notifications** on, the notification says only "Lately / Something is waiting for you" and hides its content on the lock screen. Start over cancels the reminder.
+Reminders are alarms, not background jobs. Each enabled reminder gets one `AlarmManager` alarm for its next time, and every time one fires the next is set. A reminder can be daily at a time, or every N hours between two times, on the days you choose. Exact alarms are used when the phone allows them, otherwise the system may deliver a few minutes late (the page offers a shortcut to allow exact times). Alarms are set again after a reboot, a time change or an update.
+
+A notification has "Check in" and "Snooze" buttons. Four voices (Cheerful, Calm, Sassy, Poetic) write the text, and four generated tones plus the phone default or silence are the sounds. Quiet hours skip reminders, and "skip if I already checked in" skips a day that is done. **Private notifications** say only "Lately / Something is waiting for you" and hide their content on the lock screen. Start over cancels every reminder.
 
 ## 12. Privacy and your data
 
@@ -202,13 +210,13 @@ All settings live on the `users` row and are saved by one function:
 
 ## 13. Design system and motion
 
-* **Flat.** Solid colors, no shadows or gloss. Depth comes from color blocks and spacing. Pressing a control shrinks it slightly (`bouncy`).
-* **Themes.** Nine palettes, each with its own surfaces, ink and accent. Area colors are re-toned per theme (`AreaTone`) so petals sit right on dark and light backgrounds. A custom accent swaps in with text color chosen for contrast.
+* **Styles.** Flat is the default: solid colors and spacing. You can switch to Chunky (a solid lip under each control), Outline (clear borders, fills unchanged), Soft depth (gentle shadows) or Liquid glass (frosted, see-through surfaces over a slowly drifting colorful glow). Pressing a control squashes and stretches it.
+* **Themes.** 21 palettes (including Neon, Coffee, Pop art, Noir, Spider-verse, Paper, Pastel and High contrast), Auto (follows the phone) and your own. Area colors are re-toned per theme (`AreaTone`) so petals sit right on dark and light backgrounds.
 * **Type.** Nunito, bundled. **Icons and faces** are drawn in code; there is no emoji and no icon font.
 * **Motion tokens** live in `ui/theme/Motion.kt`: slow-out entrances, quicker slow-in exits, a soft spring for sizes and positions, a jelly spring for presses and levels, a gentle "fill" spring for petals. Reveals stagger at most four items.
 * **Principles used on Blossom:** squash and stretch (poke, hop), anticipation (the dip before the hop), follow-through (levels settle), overlapping action (petals sway out of phase), arcs (petals unfurl on a rotation), slow in and out, secondary action (ears, blinks, drifting eyes).
 * **Sky scene.** Colors by time of day (dawn, day, dusk, night) pulled toward the page color so it stays soft in every theme; a small sun or moon, clouds, and weather by mood: rain when sad or tired, twinkles when happy, wind when tense, stars at night. It sits at the top and is never behind Blossom.
-* **No sound.** Haptics are optional and off by default.
+* **Sound.** Only the optional reminder tones. Haptics are optional and off by default.
 
 ## 14. Accessibility
 
@@ -223,14 +231,16 @@ All settings live on the `users` row and are saved by one function:
 
 ```
 app/src/main/java/com/lately/app
-  data/       Room entities, DAOs, repository
-  domain/     Insights, Mood and expressions, BlossomSays, Milestones, prompts, validation
-  reminder/   WorkManager daily reminder
+  data/       Room entities, DAOs, repository, AppPrefs (settings store), GameEngine
+  domain/     Insights, Mood, Game (XP, levels, streaks, quests, shop prices), ColorRules, check-in questions, BlossomSays, Milestones
+  reminder/   Reminder model and store, alarms, receiver and notifications
+  widget/     Home-screen mood widget
   ui/
-    theme/        palettes, accents, area tones, type, motion, shapes, flower look
-    components/   flower, faces, sky scene, glyphs, buttons, fields, charts, sheets
-    onboarding/   welcome, name, areas, look, reminder, privacy
-    today/ checkin/ journal/ lately/ profile/ navigation/
+    theme/        palettes, custom themes, petal schemes, UI styles and fonts, motion, shapes, flower look
+    components/   flower, faces, mood blobs, Dew coin, color wheel, sky and glass backdrop, glyphs, buttons, fields
+    onboarding/   welcome (a seed drops and blooms), name, areas, look, reminder, privacy
+    today/        Today, game card, Little things, Play (mini-games)
+    checkin/ journal/ lately/ profile/ navigation/
 app/schemas/       exported Room schemas (v3 to v5)
 docs/diagrams/     PlantUML sources and rendered images
 ```
@@ -255,8 +265,9 @@ They use PlantUML's built-in layout, so Graphviz is not needed.
 
 ## 17. Status and known limits
 
-* The app builds, lints clean and the unit tests pass.
-* It has **not yet been run on a physical device or emulator**, so visuals, animation smoothness, the shake and pull effects, and the database upgrade path have only been checked by reading the code and the generated Room schemas.
+* The app builds, lints without errors and 38 unit tests pass (insights, names, keepsakes, game rules, colors, reminder times, questions).
+* It has **not yet been run on a physical device or emulator**. Visuals, animation smoothness, reminders and exact alarms, the widget, backup and restore, and the optimized (R8) release build have only been checked by building them and reading the code.
+* The release APK is signed with the debug key so it installs for testing. Use your own key before publishing.
 * Not built: breathing exercise, app lock, photos, cloud sync.
 * The shake detector uses the accelerometer only while Today is visible.
 
@@ -275,7 +286,9 @@ They use PlantUML's built-in layout, so Graphviz is not needed.
 * **Dew coin.** Dew has its own coin (a gold coin with a drop cut out). Your balance shows on Today and in the shop, and buying opens a dialog with the price, your balance before and after, and a small celebration.
 * **Motion intensity.** Calm, Normal or Extra poppy, in Accessibility.
 * **App icon.** A six-petal flower with a smiling center on a transparent background, with a themed monochrome version.
-* **Spin removed.**
+* **Mini-games.** Petal catch, Mood memory and Zen garden (see below).
+* **Liquid glass.** A frosted-glass button and card style with a drifting glow behind the pages.
+* **Spin removed.** The old Spin button is gone.
 
 Small cosmetic settings live in `AppPrefs` (SharedPreferences), not Room, so no database migration was needed.
 ## 18. Credits
