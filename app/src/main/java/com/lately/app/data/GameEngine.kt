@@ -13,13 +13,18 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 
 /**
  * Ties the pure rules in [Game] to the database and the small settings store.
  * Earned XP comes from history. Quest bonuses, spending and unlocks are kept in [AppPrefs].
  */
-class GameEngine(private val repository: LatelyRepository, private val prefs: AppPrefs) {
+class GameEngine(
+    private val repository: LatelyRepository,
+    private val prefs: AppPrefs,
+    scope: kotlinx.coroutines.CoroutineScope
+) {
 
     /** Turn the whole game layer off from the shop screen; screens then hide the XP card. */
     val enabled: Boolean get() = prefs.bool(ENABLED, true)
@@ -83,7 +88,11 @@ class GameEngine(private val repository: LatelyRepository, private val prefs: Ap
         return true
     }
 
-    val state: Flow<GameState> = combine(
+    /**
+     * One shared stream for every screen that shows level, Dew or quests. Without sharing, each
+     * screen would run its own set of database queries.
+     */
+    val state: kotlinx.coroutines.flow.StateFlow<GameState?> = combine(
         repository.daySummaries(),
         repository.journalDates(),
         repository.areasFlow(),
@@ -109,7 +118,7 @@ class GameEngine(private val repository: LatelyRepository, private val prefs: Ap
             bestStreak = Game.bestStreak(dates),
             quests = Game.questsFor(today, todayRow, journal.count { it == today.toString() }, areas.size)
         )
-    }.distinctUntilChanged()
+    }.distinctUntilChanged().stateIn(scope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), null)
 
     /** The last level the person was congratulated for, so the pop-up shows once. */
     var lastLevelSeen: Int

@@ -64,7 +64,7 @@ import kotlin.math.sin
 fun GameCard(game: GameEngine, modifier: Modifier = Modifier) {
     if (!game.enabled) return
     val palette = Lately.palette
-    val state by game.state.collectAsState(initial = null)
+    val state by game.state.collectAsState()
     val s = state ?: return
 
     // Congratulate once per level.
@@ -128,7 +128,7 @@ private fun StreakPill(days: Int) {
 private fun XpBar(s: GameState) {
     val palette = Lately.palette
     val motion = rememberMotionEnabled()
-    val clock = rememberFlowClock()
+    val clock = com.lately.app.ui.theme.rememberSlowClock(24)
     val progress by animateFloatAsState(s.progress, if (motion) Motion.jelly() else snap(), label = "xp")
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Canvas(

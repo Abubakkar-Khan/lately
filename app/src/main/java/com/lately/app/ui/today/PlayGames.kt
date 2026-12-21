@@ -118,7 +118,7 @@ fun PlayCard(game: GameEngine, modifier: Modifier = Modifier) {
     if (!game.enabled) return
     val palette = Lately.palette
     var open by remember { mutableStateOf<String?>(null) }
-    val clock = rememberFlowClock()
+    val clock = com.lately.app.ui.theme.rememberSlowClock(24)
     LatelyCard(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column {

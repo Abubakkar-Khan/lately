@@ -29,17 +29,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(user?.themeMode) { user?.themeMode?.let { prefs.edit().putString("theme", it).apply() } }
 
             val appPrefs = (application as LatelyApplication).prefs
-            com.lately.app.ui.theme.Motion.intensity = appPrefs.float(com.lately.app.ui.theme.Motion.INTENSITY_KEY, 1f)
-            LatelyTheme(
-                themeMode = themeMode,
-                accent = user?.accent ?: "AUTO",
-                textScale = user?.textScale ?: 1f,
-                reduceMotion = user?.reduceMotion ?: false,
-                haptics = user?.haptics ?: false,
-                look = user?.flowerLook() ?: FlowerLook.Default,
-                uiStyle = com.lately.app.ui.theme.UiStyle.from(appPrefs.string(com.lately.app.ui.theme.UiStyle.KEY, "FLAT")),
-                font = com.lately.app.ui.theme.AppFont.from(appPrefs.string(com.lately.app.ui.theme.AppFont.KEY, "NUNITO"))
-            ) {
+            com.lately.app.ui.theme.AppTheme(user, appPrefs, cachedTheme) {
                 CompositionLocalProvider(
                     com.lately.app.data.LocalAppPrefs provides (application as LatelyApplication).prefs,
                     com.lately.app.data.LocalGame provides (application as LatelyApplication).game

@@ -45,7 +45,13 @@ import androidx.compose.ui.unit.dp
 import com.lately.app.LatelyApplication
 import com.lately.app.R
 import com.lately.app.data.LocalAppPrefs
-import com.lately.app.data.model.LifeAreaEntity
+import com.lately.app.data.repository.LatelyRepository
+import com.lately.app.domain.Insights
+import com.lately.app.domain.model.Session
+import com.lately.app.ui.theme.AppTheme
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import java.time.LocalDate
 import com.lately.app.domain.FaceExpression
 import com.lately.app.domain.Mood
 import com.lately.app.domain.model.PetalData
@@ -53,7 +59,6 @@ import com.lately.app.ui.components.ButtonStyle
 import com.lately.app.ui.components.LatelyButton
 import com.lately.app.ui.components.LatelyFlower
 import com.lately.app.ui.theme.Lately
-import com.lately.app.ui.theme.LatelyTheme
 import com.lately.app.ui.theme.rememberFlowClock
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -98,12 +103,16 @@ class AlarmActivity : ComponentActivity() {
         val eyesClosed = intent.getBooleanExtra(EXTRA_EYES_CLOSED, false)
         loud = intent.getBooleanExtra(EXTRA_LOUD, false)
         if (loud) startAlarm()
-        val store = ReminderStore((application as LatelyApplication).prefs)
+        val app = application as LatelyApplication
+        val store = ReminderStore(app.prefs)
         val cachedTheme = getSharedPreferences("lately", MODE_PRIVATE).getString("theme", "DARK") ?: "DARK"
         setContent {
-            LatelyTheme(themeMode = cachedTheme) {
-                CompositionLocalProvider(LocalAppPrefs provides (application as LatelyApplication).prefs) {
+            // The same theme, character and look as the app, so Blossom here is your Blossom.
+            val session by app.repository.sessionFlow().collectAsState(initial = Session.Loading)
+            AppTheme((session as? Session.Ready)?.user, app.prefs, cachedTheme) {
+                CompositionLocalProvider(LocalAppPrefs provides app.prefs) {
                     AlarmScreen(
+                        repository = app.repository,
                         title = title, body = body, eyesClosed = eyesClosed, loud = loud,
                         snoozeMinutes = store.snoozeMinutes,
                         onSnooze = { finishReminder(snooze = true) },
@@ -184,6 +193,7 @@ class AlarmActivity : ComponentActivity() {
 
 @Composable
 private fun AlarmScreen(
+    repository: LatelyRepository,
     title: String, body: String, eyesClosed: Boolean, loud: Boolean, snoozeMinutes: Int,
     onSnooze: () -> Unit, onDone: () -> Unit
 ) {
@@ -192,15 +202,16 @@ private fun AlarmScreen(
     // A loud alarm cannot be swiped away by accident: you press Snooze or Done.
     BackHandler(enabled = loud) { }
     BackHandler(enabled = !loud) { onDone() }
-    val demo = remember {
-        listOf("#F28BA8" to 4, "#7DB4F5" to 5, "#FFD166" to 4, "#A8D672" to 5, "#B79CF2" to 4, "#6FD6C0" to 5).mapIndexed { i, (hex, score) ->
-            PetalData(LifeAreaEntity("alarm$i", "", "leaf", hex, i), score)
-        }
-    }
-    val face = remember(eyesClosed) {
-        if (eyesClosed) FaceExpression(open = 0f, curve = 0.7f, grin = 0f, cheeks = 0.7f, brow = 0f, happyEyes = 0f, ears = 0.2f)
-        else Mood.CALM.expression.copy(open = 0.9f)
-    }
+    // Today's real petals and mood, the same data the Today page shows.
+    val today = remember { LocalDate.now() }
+    val areas by repository.areasFlow().collectAsState(initial = emptyList())
+    val rows by remember { repository.scoresBetween(today, today) }.collectAsState(initial = emptyList())
+    val checkIn by remember { repository.checkInOn(today) }.collectAsState(initial = null)
+    val scores = Insights.scoresOn(rows, today)
+    val petals = areas.map { PetalData(it, scores[it.id] ?: 0) }
+    val mood = Mood.fromKey(checkIn?.mood)
+    val face = if (eyesClosed) FaceExpression(open = 0f, curve = 0.7f, grin = 0f, cheeks = 0.7f, brow = 0f, happyEyes = 0f, ears = 0.2f)
+    else mood?.expression ?: FaceExpression.fromAverage(Insights.overall(scores.values))
     val time = remember { LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a")) }
     Box(
         Modifier
@@ -223,7 +234,7 @@ private fun AlarmScreen(
                 }
                 // Blossom breathes slowly, which is calming.
                 Box(Modifier.graphicsLayer { val s = 1f + 0.04f * sin(clock.value * 1.6f); scaleX = s; scaleY = s }) {
-                    LatelyFlower(petals = demo, expression = face, modifier = Modifier.size(280.dp), ambient = false)
+                    LatelyFlower(petals = petals, expression = face, modifier = Modifier.size(280.dp))
                 }
             }
             Spacer(Modifier.height(18.dp))

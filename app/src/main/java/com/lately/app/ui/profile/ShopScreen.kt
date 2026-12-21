@@ -89,7 +89,7 @@ fun ShopScreen() {
     val palette = Lately.palette
     val game = LocalGame.current ?: return
     val prefs = LocalAppPrefs.current ?: return
-    val state by game.state.collectAsState(initial = null)
+    val state by game.state.collectAsState()
     val dew = state?.dew ?: 0
     var buying by remember { mutableStateOf<ShopItem?>(null) }
 
@@ -162,7 +162,7 @@ private fun ShopTile(item: ShopItem, owned: Boolean, affordable: Boolean, onClic
 fun BuyDialog(id: String, label: String, onDismiss: () -> Unit) {
     val palette = Lately.palette
     val game = LocalGame.current ?: return
-    val state by game.state.collectAsState(initial = null)
+    val state by game.state.collectAsState()
     val dew = state?.dew ?: 0
     val price = Shop.price(id)
     var bought by remember { mutableStateOf(false) }

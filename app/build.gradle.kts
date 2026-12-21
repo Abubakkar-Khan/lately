@@ -69,6 +69,8 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
+    // Reads the baseline profile at install time, so the first launch is already compiled.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 
     // Room Database
     implementation(libs.androidx.room.runtime)

@@ -77,7 +77,7 @@ fun MoodBlob(
             }
     ) {
         val w: Float = diameter.toPx()
-        val t = if (motion) clock.value else 0f
+        val t = if (motion && (selected || level > 0.01f)) clock.value else 0f
         // The outline drifts a little when selected, so the blob feels alive.
         val shape = blobPath(w, w, mood.ordinal + 3, wobble = 0.07f, phase = if (selected) t * 2.4f else 0f)
         drawPath(shape, palette.surfaceHigh)

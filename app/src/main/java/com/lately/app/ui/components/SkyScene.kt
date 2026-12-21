@@ -54,7 +54,7 @@ fun SkyScene(
 ) {
     val palette = Lately.palette
     val motion = rememberMotionEnabled()
-    val clock = rememberFlowClock()
+    val clock = com.lately.app.ui.theme.rememberSlowClock(24)
     val weather = weatherFor(mood)
     val night = hour >= 20 || hour < 5
 

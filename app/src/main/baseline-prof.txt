@@ -1,0 +1,2 @@
+HSPLcom/lately/app/**->**(**)**
+HSPLandroidx/compose/**->**(**)**

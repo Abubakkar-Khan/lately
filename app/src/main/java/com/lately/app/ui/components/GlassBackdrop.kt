@@ -20,7 +20,7 @@ import kotlin.math.sin
 @Composable
 fun GlassBackdrop(modifier: Modifier = Modifier) {
     val palette = Lately.palette
-    val clock = rememberFlowClock()
+    val clock = com.lately.app.ui.theme.rememberSlowClock(10)
     val strength = if (palette.isDark) 0.5f else 0.42f
     val colors = listOf(palette.accent, Color(0xFFF28BA8), Color(0xFF7DB4F5), Color(0xFFB79CF2))
     Canvas(modifier.fillMaxSize()) {

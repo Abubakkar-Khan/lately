@@ -90,6 +90,16 @@ fun overshoot(t: Float, amount: Float = 1.4f): Float {
 }
 
 /**
+ * [rememberFlowClock] rounded down to [fps] steps a second. Slow, soft things (clouds, glows, bars)
+ * read this one, so they redraw 10 to 24 times a second instead of 60.
+ */
+@Composable
+fun rememberSlowClock(fps: Int, running: Boolean = LocalTabActive.current && rememberMotionEnabled()): State<Float> {
+    val fast = rememberFlowClock(running)
+    return remember(fast, fps) { androidx.compose.runtime.derivedStateOf { kotlin.math.floor(fast.value * fps) / fps } }
+}
+
+/**
  * A steady clock in seconds that never wraps or restarts, so waves and sways flow without a
  * visible seam. Read .value only while drawing: that redraws, it does not recompose.
  * It stops while the page is hidden or motion is off, so idle pages cost nothing.
