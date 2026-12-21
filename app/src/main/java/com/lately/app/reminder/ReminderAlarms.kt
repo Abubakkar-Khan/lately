@@ -44,12 +44,24 @@ object ReminderAlarms {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
     }
 
-    private fun setAt(context: Context, id: String, at: LocalDateTime, action: String = ACTION_FIRE) {
+    /**
+     * Sets one alarm. A loud alarm uses setAlarmClock: the system treats it like a real alarm clock, so it
+     * fires on the minute even in Doze and without any special permission. Other reminders use an exact
+     * alarm when allowed; a full-screen one falls back to setAlarmClock so it is never late.
+     */
+    private fun setAt(context: Context, id: String, at: LocalDateTime, style: ReminderStyle, action: String = ACTION_FIRE) {
         val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val millis = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val op = pending(context, id, action) ?: return
-        if (canScheduleExact(context)) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, op)
-        else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, op)
+        val show = PendingIntent.getActivity(
+            context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        when {
+            style == ReminderStyle.ALARM -> alarms.setAlarmClock(AlarmManager.AlarmClockInfo(millis, show), op)
+            canScheduleExact(context) -> alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, op)
+            style == ReminderStyle.FULLSCREEN -> alarms.setAlarmClock(AlarmManager.AlarmClockInfo(millis, show), op)
+            else -> alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, op)
+        }
     }
 
     fun cancel(context: Context, id: String) {
@@ -61,7 +73,7 @@ object ReminderAlarms {
     fun schedule(context: Context, r: Reminder) {
         if (!r.enabled) { cancel(context, r.id); return }
         val next = r.nextFire(LocalDateTime.now()) ?: run { cancel(context, r.id); return }
-        setAt(context, r.id, next)
+        setAt(context, r.id, next, r.style)
     }
 
     fun rescheduleAll(context: Context) {
@@ -70,7 +82,9 @@ object ReminderAlarms {
     }
 
     fun snooze(context: Context, id: String, minutes: Int) {
-        setAt(context, id, LocalDateTime.now().plusMinutes(minutes.toLong()), ACTION_SNOOZE)
+        val style = ReminderStore((context.applicationContext as LatelyApplication).prefs).all().firstOrNull { it.id == id }?.style
+            ?: ReminderStyle.NOTIFICATION
+        setAt(context, id, LocalDateTime.now().plusMinutes(minutes.toLong()), style, ACTION_SNOOZE)
     }
 }
 
@@ -114,8 +128,11 @@ class ReminderReceiver : BroadcastReceiver() {
 
     /** Shows the reminder the way it was set up: a notification, a full-screen takeover, or a loud alarm. */
     fun notifyNow(context: Context, store: ReminderStore, r: Reminder) {
-        val full = r.style != ReminderStyle.NOTIFICATION
         val loud = r.style == ReminderStyle.ALARM
+        // A loud alarm always takes over the screen. A full-screen reminder only does when you are using the
+        // phone; with the screen off it stays a quiet notification, so it never wakes you.
+        val screenOn = (context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isInteractive
+        val full = loud || (r.style == ReminderStyle.FULLSCREEN && screenOn)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
@@ -183,6 +200,11 @@ class ReminderReceiver : BroadcastReceiver() {
                 .addAction(0, "Check in", open)
         }
         manager.notify(r.id.hashCode(), builder.build())
+        // While you are using the phone, Android turns a full-screen notification into a small banner. With
+        // "Display over other apps" allowed, open the full screen directly so it always takes over.
+        if (full && android.provider.Settings.canDrawOverlays(context)) {
+            runCatching { context.startActivity(AlarmActivity.intent(context, r.id, title, body, loud, eyesClosed)) }
+        }
     }
 
     private fun createChannel(context: Context, manager: NotificationManager, id: String, sound: ReminderSound, full: Boolean, loud: Boolean) {

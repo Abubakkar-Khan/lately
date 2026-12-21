@@ -26,6 +26,7 @@ class LatelyApplication : Application() {
         prefs = com.lately.app.data.AppPrefs(this)
         database = LatelyDatabase.getInstance(this)
         repository = LatelyRepository(database)
+        repository.onCheckInSaved = { com.lately.app.widget.QuickMoodWidget.refreshAll(this) }
         game = com.lately.app.data.GameEngine(
             repository, prefs, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
         )

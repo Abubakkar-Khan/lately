@@ -102,7 +102,8 @@ class AlarmActivity : ComponentActivity() {
         val body = intent.getStringExtra(EXTRA_BODY).orEmpty()
         val eyesClosed = intent.getBooleanExtra(EXTRA_EYES_CLOSED, false)
         loud = intent.getBooleanExtra(EXTRA_LOUD, false)
-        if (loud) startAlarm()
+        // The notification and a direct launch can both arrive; start the sound only once.
+        if (loud && player == null) startAlarm()
         val app = application as LatelyApplication
         val store = ReminderStore(app.prefs)
         val cachedTheme = getSharedPreferences("lately", MODE_PRIVATE).getString("theme", "DARK") ?: "DARK"

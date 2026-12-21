@@ -130,6 +130,7 @@ fun RemindersScreen(user: UserEntity, onPrivate: (Boolean) -> Unit) {
             "Set as many nudges as feel good: a morning hello, an evening wind-down, or a gentle ping every few hours.",
             style = MaterialTheme.typography.bodyLarge, color = palette.inkSoft
         )
+        ReminderHealthCard()
 
         if (reminders.isEmpty()) {
             LatelyCard {
@@ -220,36 +221,6 @@ fun RemindersScreen(user: UserEntity, onPrivate: (Boolean) -> Unit) {
             glyph = "shield",
             trailing = { LatelySwitch(store.private, onPrivate, "Private notifications") }
         )
-        if (!ReminderAlarms.canScheduleExact(context)) {
-            SettingRow(
-                "Allow exact times",
-                subtitle = "Without this, reminders can arrive a few minutes late",
-                glyph = "bell",
-                onClick = {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        context.startActivity(
-                            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        )
-                    }
-                }
-            )
-        }
-        if (Build.VERSION.SDK_INT >= 34 &&
-            !(context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).canUseFullScreenIntent()
-        ) {
-            SettingRow(
-                "Allow full-screen reminders",
-                subtitle = "Without this, full-screen reminders and loud alarms only show as a notification on a locked phone",
-                glyph = "bell",
-                onClick = {
-                    context.startActivity(
-                        Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${context.packageName}"))
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
-                }
-            )
-        }
         LatelyButton(
             "Preview full screen", onClick = {
                 context.startActivity(AlarmActivity.intent(context, "preview", "Close your eyes", "Close your eyes for twenty seconds. Let your face soften.", loud = false, eyesClosed = true))

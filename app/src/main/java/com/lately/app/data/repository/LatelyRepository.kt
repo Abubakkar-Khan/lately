@@ -31,6 +31,9 @@ class LatelyRepository(private val database: LatelyDatabase) {
     private val iso = DateTimeFormatter.ISO_LOCAL_DATE
     private val userLock = Mutex()
 
+    /** Called after a check-in is saved, so the home-screen widget can redraw. */
+    var onCheckInSaved: (() -> Unit)? = null
+
     // ---- Profile and settings -------------------------------------------
 
     fun sessionFlow(): Flow<Session> = userDao.getUserFlow().map { user ->
@@ -114,6 +117,7 @@ class LatelyRepository(private val database: LatelyDatabase) {
             contexts = if (mood == null) "" else MoodContext.encode(contexts),
             scores = scores.filterValues { it in 1..5 }
         )
+        onCheckInSaved?.invoke()
     }
 
     // ---- Journal -------------------------------------------------------

@@ -1,8 +1,7 @@
 <resources>
     <string name="app_name">Lately</string>
     <string name="widget_description">Tap a mood to check in from your home screen.</string>
-    <string name="widget_title">How are you feeling?</string>
-    <string name="widget_sub">Tap one. Blossom does the rest.</string>
+    <string name="widget_flower">Blossom, open Lately</string>
     <string name="mood_happy">Happy</string>
     <string name="mood_calm">Calm</string>
     <string name="mood_excited">Excited</string>

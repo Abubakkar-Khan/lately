@@ -3,4 +3,5 @@
     <color name="widget_bg">#FFFBF6EE</color>
     <color name="widget_ink">#FF1F1C22</color>
     <color name="widget_ink_soft">#FF68636C</color>
+    <color name="widget_chip">#1F000000</color>
 </resources>

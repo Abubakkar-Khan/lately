@@ -5,48 +5,165 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="12dp">
 
-    <TextView
-        android:id="@+id/widget_title"
+    <LinearLayout
+        android:id="@+id/widget_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/widget_title"
-        android:textColor="@color/widget_ink"
-        android:textSize="15sp"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/widget_sub"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="@string/widget_sub"
-        android:textColor="@color/widget_ink_soft"
-        android:textSize="12sp" />
+        <ImageView
+            android:id="@+id/widget_flower"
+            android:layout_width="84dp"
+            android:layout_height="84dp"
+            android:contentDescription="@string/widget_flower"
+            android:scaleType="fitCenter" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textColor="@color/widget_ink"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_sub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textColor="@color/widget_ink_soft"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/widget_stats"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/widget_chip_bg"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="3dp"
+                android:textColor="@color/widget_ink"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="6dp"
         android:layout_weight="1"
+        android:layout_marginTop="6dp"
         android:orientation="horizontal">
-        <TextView android:id="@+id/mood_happy" style="@style/WidgetMood" android:background="@drawable/widget_pill_happy" android:text="@string/mood_happy" />
-        <TextView android:id="@+id/mood_calm" style="@style/WidgetMood" android:background="@drawable/widget_pill_calm" android:text="@string/mood_calm" />
-        <TextView android:id="@+id/mood_excited" style="@style/WidgetMood" android:background="@drawable/widget_pill_excited" android:text="@string/mood_excited" />
-        <TextView android:id="@+id/mood_sad" style="@style/WidgetMood" android:background="@drawable/widget_pill_sad" android:text="@string/mood_sad" />
-        <TextView android:id="@+id/mood_tired" style="@style/WidgetMood" android:background="@drawable/widget_pill_tired" android:text="@string/mood_tired" />
+        <ImageView
+            android:id="@+id/mood_happy"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:contentDescription="@string/mood_happy"
+            android:padding="2dp"
+            android:scaleType="fitCenter" />
+        <ImageView
+            android:id="@+id/mood_calm"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:contentDescription="@string/mood_calm"
+            android:padding="2dp"
+            android:scaleType="fitCenter" />
+        <ImageView
+            android:id="@+id/mood_excited"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:contentDescription="@string/mood_excited"
+            android:padding="2dp"
+            android:scaleType="fitCenter" />
+        <ImageView
+            android:id="@+id/mood_sad"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:contentDescription="@string/mood_sad"
+            android:padding="2dp"
+            android:scaleType="fitCenter" />
+        <ImageView
+            android:id="@+id/mood_tired"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:contentDescription="@string/mood_tired"
+            android:padding="2dp"
+            android:scaleType="fitCenter" />
     </LinearLayout>
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="6dp"
         android:layout_weight="1"
+        android:layout_marginTop="6dp"
         android:orientation="horizontal">
-        <TextView android:id="@+id/mood_anxious" style="@style/WidgetMood" android:background="@drawable/widget_pill_anxious" android:text="@string/mood_anxious" />
-        <TextView android:id="@+id/mood_frustrated" style="@style/WidgetMood" android:background="@drawable/widget_pill_frustrated" android:text="@string/mood_frustrated" />
-        <TextView android:id="@+id/mood_focused" style="@style/WidgetMood" android:background="@drawable/widget_pill_focused" android:text="@string/mood_focused" />
-        <TextView android:id="@+id/mood_grateful" style="@style/WidgetMood" android:background="@drawable/widget_pill_grateful" android:text="@string/mood_grateful" />
-        <TextView android:id="@+id/mood_not_sure" style="@style/WidgetMood" android:background="@drawable/widget_pill_not_sure" android:text="@string/mood_not_sure" />
+        <ImageView
+            android:id="@+id/mood_anxious"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:contentDescription="@string/mood_anxious"
+            android:padding="2dp"
+            android:scaleType="fitCenter" />
+        <ImageView
+            android:id="@+id/mood_frustrated"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:contentDescription="@string/mood_frustrated"
+            android:padding="2dp"
+            android:scaleType="fitCenter" />
+        <ImageView
+            android:id="@+id/mood_focused"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:contentDescription="@string/mood_focused"
+            android:padding="2dp"
+            android:scaleType="fitCenter" />
+        <ImageView
+            android:id="@+id/mood_grateful"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:contentDescription="@string/mood_grateful"
+            android:padding="2dp"
+            android:scaleType="fitCenter" />
+        <ImageView
+            android:id="@+id/mood_not_sure"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:contentDescription="@string/mood_not_sure"
+            android:padding="2dp"
+            android:scaleType="fitCenter" />
     </LinearLayout>
 </LinearLayout>
